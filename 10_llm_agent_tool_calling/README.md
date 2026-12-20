@@ -1,5 +1,7 @@
 # 10 LLM Agent + Tool Calling
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本セクションでは、LLMに外部ツールを利用させる **Agent** の基礎を学習する。
@@ -131,6 +133,7 @@ Tool CallingではPythonの関数を実行するため、正しい結果が得�
    ├─ config.py
    ├─ device.py
    ├─ utils.py
+   ├─ llm.py
    ├─ tools.py
    ├─ tool_calling_chat.py
    ├─ simple_agent.py
@@ -158,14 +161,7 @@ USE_CUDA_VISIBLE_DEVICES = True
 CUDA_ID = 0
 ```
 
-使用例：
-
-```python
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-```
+`src/config.py` で設定します。シェルで `CUDA_VISIBLE_DEVICES` が指定されている場合は、その値が優先されます。
 
 ---
 
@@ -197,6 +193,10 @@ if USE_CUDA_VISIBLE_DEVICES:
 * ディレクトリ作成
 
 ---
+
+### llm.py
+
+3つのサンプルでモデルの読み込みとテキスト生成を共有する。
 
 ### tools.py
 
@@ -275,19 +275,19 @@ calculator
 ### Tool Calling
 
 ```bash
-python tool_calling_chat.py
+uv run --locked python src/tool_calling_chat.py
 ```
 
 ### Simple Agent
 
 ```bash
-python simple_agent.py
+uv run --locked python src/simple_agent.py
 ```
 
 ### Multi Tool Agent
 
 ```bash
-python multi_tool_agent.py
+uv run --locked python src/multi_tool_agent.py
 ```
 
 ---

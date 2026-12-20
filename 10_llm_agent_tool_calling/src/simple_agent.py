@@ -1,39 +1,16 @@
 import json
-import os
 import re
 
 from config import (
     CUDA_ID,
-    DO_SAMPLE,
-    MAX_AGENT_STEPS,
-    MAX_NEW_TOKENS,
-    MODEL_NAME,
     OBSERVATION_END,
     OBSERVATION_START,
-    PHYSICAL_CUDA_ID,
     SEED,
-    TEMPERATURE,
-    TOP_P,
     TOOL_CALL_END,
     TOOL_CALL_START,
-    USE_CUDA_VISIBLE_DEVICES,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-# OpenMP競合回避（Mac用）
-os.environ[
-    "KMP_DUPLICATE_LIB_OK"
-] = "TRUE"
 
 import torch
-from transformers import (
-    AutoModelForCausalLM,
-    AutoTokenizer,
-)
 
 from device import (
     clear_cuda_cache,
@@ -41,6 +18,7 @@ from device import (
     print_device_info,
     set_seed,
 )
+from llm import generate_text, load_llm
 from tools import (
     get_tool_descriptions,
     run_tool,
@@ -49,82 +27,6 @@ from utils import (
     print_header,
     save_chat_log,
 )
-
-
-def load_llm(
-    device: torch.device,
-):
-
-    tokenizer = (
-        AutoTokenizer.from_pretrained(
-            MODEL_NAME,
-            trust_remote_code=True,
-        )
-    )
-
-    model = (
-        AutoModelForCausalLM
-        .from_pretrained(
-            MODEL_NAME,
-            torch_dtype=(
-                torch.float16
-                if device.type == "cuda"
-                else torch.float32
-            ),
-            trust_remote_code=True,
-        )
-    )
-
-    model.to(device)
-    model.eval()
-
-    return tokenizer, model
-
-
-@torch.no_grad()
-def generate_text(
-    prompt: str,
-    tokenizer,
-    model,
-    device: torch.device,
-) -> str:
-
-    inputs = tokenizer(
-        prompt,
-        return_tensors="pt",
-    )
-
-    inputs = {
-        k: v.to(device)
-        for k, v in inputs.items()
-    }
-
-    outputs = model.generate(
-        **inputs,
-        max_new_tokens=MAX_NEW_TOKENS,
-        min_new_tokens=10,
-        do_sample=DO_SAMPLE,
-        temperature=TEMPERATURE,
-        top_p=TOP_P,
-        pad_token_id=(
-            tokenizer.eos_token_id
-        ),
-    )
-
-    generated = outputs[
-        0,
-        inputs["input_ids"].shape[1]:,
-    ]
-
-    text = tokenizer.decode(
-        generated,
-        skip_special_tokens=True,
-    )
-
-    if not text.strip():
-        print("[DEBUG] Empty generation")
-
-    return text.strip()
 
 
 def build_prompt(
@@ -269,6 +171,7 @@ def run_agent(
         tokenizer,
         model,
         device,
+        min_new_tokens=10,
     )
 
     print_header("Agent Step 1")
@@ -314,6 +217,7 @@ def run_agent(
         tokenizer,
         model,
         device,
+        min_new_tokens=10,
     )
 
     print_header("Agent Step 2")

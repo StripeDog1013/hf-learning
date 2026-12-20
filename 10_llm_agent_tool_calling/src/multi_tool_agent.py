@@ -1,34 +1,14 @@
 import json
-import os
 import re
 from typing import Any
 
 from config import (
     CUDA_ID,
-    DO_SAMPLE,
     MAX_AGENT_STEPS,
-    MAX_NEW_TOKENS,
-    MODEL_NAME,
-    PHYSICAL_CUDA_ID,
     SEED,
-    TEMPERATURE,
-    TOP_P,
-    USE_CUDA_VISIBLE_DEVICES,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-# MacのOpenMP競合回避用
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 import torch
-from transformers import (
-    AutoModelForCausalLM,
-    AutoTokenizer,
-)
 
 from device import (
     clear_cuda_cache,
@@ -36,86 +16,12 @@ from device import (
     print_device_info,
     set_seed,
 )
+from llm import generate_text, load_llm
 from tools import run_tool
 from utils import (
     print_header,
     save_chat_log,
 )
-
-
-def load_llm(
-    device: torch.device,
-):
-    tokenizer = AutoTokenizer.from_pretrained(
-        MODEL_NAME,
-        trust_remote_code=True,
-    )
-
-    model = AutoModelForCausalLM.from_pretrained(
-        MODEL_NAME,
-        torch_dtype=(
-            torch.float16
-            if device.type == "cuda"
-            else torch.float32
-        ),
-        trust_remote_code=True,
-    )
-
-    model.to(device)
-    model.eval()
-
-    return tokenizer, model
-
-
-@torch.no_grad()
-def generate_text(
-    prompt: str,
-    tokenizer,
-    model,
-    device: torch.device,
-    max_new_tokens: int | None = None,
-) -> str:
-
-    inputs = tokenizer(
-        prompt,
-        return_tensors="pt",
-    )
-
-    inputs = {
-        key: value.to(device)
-        for key, value in inputs.items()
-    }
-
-    generate_kwargs = {
-        "max_new_tokens": (
-            max_new_tokens
-            if max_new_tokens is not None
-            else MAX_NEW_TOKENS
-        ),
-        "do_sample": DO_SAMPLE,
-        "pad_token_id": tokenizer.eos_token_id,
-    }
-
-    if DO_SAMPLE:
-        generate_kwargs["temperature"] = TEMPERATURE
-        generate_kwargs["top_p"] = TOP_P
-
-    outputs = model.generate(
-        **inputs,
-        **generate_kwargs,
-    )
-
-    generated_tokens = outputs[
-        0,
-        inputs["input_ids"].shape[1]:,
-    ]
-
-    text = tokenizer.decode(
-        generated_tokens,
-        skip_special_tokens=True,
-    )
-
-    return text.strip()
 
 
 def extract_quoted_text(

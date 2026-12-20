@@ -1,30 +1,9 @@
 import json
-import os
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-
 import re
 
 from config import (
     CUDA_ID,
-    DO_SAMPLE,
-    MAX_NEW_TOKENS,
-    MODEL_NAME,
-    PHYSICAL_CUDA_ID,
     SEED,
-    TEMPERATURE,
-    TOP_P,
-    USE_CUDA_VISIBLE_DEVICES,
-)
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-import torch
-from transformers import (
-    AutoModelForCausalLM,
-    AutoTokenizer,
 )
 
 from device import (
@@ -33,6 +12,7 @@ from device import (
     print_device_info,
     set_seed,
 )
+from llm import generate_text, load_llm
 from tools import (
     get_tool_descriptions,
     run_tool,
@@ -42,30 +22,6 @@ from utils import (
     print_header,
     save_chat_log,
 )
-
-
-def load_llm(
-    device: torch.device,
-):
-    tokenizer = AutoTokenizer.from_pretrained(
-        MODEL_NAME,
-        trust_remote_code=True,
-    )
-
-    model = AutoModelForCausalLM.from_pretrained(
-        MODEL_NAME,
-        torch_dtype=(
-            torch.float16
-            if device.type == "cuda"
-            else torch.float32
-        ),
-        trust_remote_code=True,
-    )
-
-    model.to(device)
-    model.eval()
-
-    return tokenizer, model
 
 
 def build_tool_selection_prompt(
@@ -124,46 +80,6 @@ def build_final_answer_prompt(
 """
 
     return prompt
-
-
-@torch.no_grad()
-def generate_text(
-    prompt: str,
-    tokenizer,
-    model,
-    device: torch.device,
-) -> str:
-
-    inputs = tokenizer(
-        prompt,
-        return_tensors="pt",
-    )
-
-    inputs = {
-        key: value.to(device)
-        for key, value in inputs.items()
-    }
-
-    outputs = model.generate(
-        **inputs,
-        max_new_tokens=MAX_NEW_TOKENS,
-        do_sample=DO_SAMPLE,
-        temperature=TEMPERATURE,
-        top_p=TOP_P,
-        pad_token_id=tokenizer.eos_token_id,
-    )
-
-    generated_tokens = outputs[
-        0,
-        inputs["input_ids"].shape[1]:,
-    ]
-
-    text = tokenizer.decode(
-        generated_tokens,
-        skip_special_tokens=True,
-    )
-
-    return text.strip()
 
 
 def extract_json(
