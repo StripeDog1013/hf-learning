@@ -1,5 +1,3 @@
-import torch
-
 from torch.utils.data import Dataset
 from transformers import SegformerImageProcessor
 
@@ -31,15 +29,7 @@ class SegmentationProcessedDataset(Dataset):
 
         labels = inputs["labels"][0]
 
-        labels = torch.where(
-        labels == 150,
-        torch.tensor(
-            255,
-            dtype=labels.dtype,
-            device=labels.device,
-            ),
-            labels,
-        )
+        labels = labels.masked_fill(labels == 150, 255)
 
         return {
             "pixel_values": inputs["pixel_values"][0],
@@ -47,11 +37,11 @@ class SegmentationProcessedDataset(Dataset):
         }
 
 
-def load_image_processor():
-    print(f"Loading image processor: {MODEL_NAME}")
+def load_image_processor(model_name_or_path: str = MODEL_NAME):
+    print(f"Loading image processor: {model_name_or_path}")
 
     image_processor = SegformerImageProcessor.from_pretrained(
-        MODEL_NAME,
+        model_name_or_path,
         size={
             "height": IMAGE_SIZE,
             "width": IMAGE_SIZE,

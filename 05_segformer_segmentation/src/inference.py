@@ -1,35 +1,25 @@
-import os
-
-from config import (
-    USE_CUDA_VISIBLE_DEVICES,
-    PHYSICAL_CUDA_ID,
-)
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
-
 from pathlib import Path
-
-import numpy as np
-import torch
-from PIL import Image
 
 from config import (
     CUDA_ID,
     OUTPUT_DIR,
+    LOG_DIR,
 )
+
+import numpy as np
+import torch
+from PIL import Image
 
 from device import get_device, print_device_info
 from dataset import load_datasets
 from image_processor import load_image_processor
 from load_model import load_model_for_inference
 
-
 MODEL_PATH = f"{OUTPUT_DIR}/final_model"
 
 SAMPLE_INDEX = 0
 
-OUTPUT_MASK_PATH = "logs/pred_mask.png"
+OUTPUT_MASK_PATH = Path(LOG_DIR) / "pred_mask.png"
 
 
 def create_color_palette(num_classes: int = 150) -> np.ndarray:
@@ -63,7 +53,7 @@ def mask_to_color_image(mask: np.ndarray) -> Image.Image:
 def predict(image: Image.Image):
     device = get_device(cuda_id=CUDA_ID)
 
-    image_processor = load_image_processor()
+    image_processor = load_image_processor(MODEL_PATH)
 
     model = load_model_for_inference(
         MODEL_PATH,

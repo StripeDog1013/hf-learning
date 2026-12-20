@@ -1,5 +1,7 @@
 # 05 SegFormer Semantic Segmentation
 
+> Follow the [uv setup instructions](../README.md) and run the commands from this section’s directory.
+
 ## Overview
 
 This project demonstrates semantic segmentation using SegFormer and Hugging Face Transformers.
@@ -53,6 +55,7 @@ Input Image Size:
     ├─ config.py
     ├─ device.py
     ├─ dataset.py
+    ├─ save_dataset_images.py
     ├─ image_processor.py
     ├─ load_model.py
     ├─ utils.py
@@ -62,6 +65,8 @@ Input Image Size:
     ├─ continue_train.py
     │
     ├─ evaluate.py
+    ├─ evaluate_pixel_accuracy.py
+    ├─ evaluate_miou.py
     ├─ inference.py
     └─ visualize_mask.py
 ```
@@ -89,7 +94,12 @@ data/scene_parse_150/
    └─ masks/
 ```
 
-Enable local dataset:
+To save a local copy, run this command before enabling the local dataset in `src/config.py`.
+
+```sh
+uv run --locked python src/save_dataset_images.py
+```
+
 
 ```python
 USE_LOCAL_IMAGE_FOLDER = True
@@ -108,19 +118,19 @@ USE_LOCAL_IMAGE_FOLDER = False
 Run training:
 
 ```bash
-python src/train.py
+uv run --locked python src/train.py
 ```
 
 Resume training:
 
 ```bash
-python src/resume_train.py
+uv run --locked python src/resume_train.py
 ```
 
 Continue training from final_model:
 
 ```bash
-python src/continue_train.py
+uv run --locked python src/continue_train.py
 ```
 
 ---
@@ -128,13 +138,9 @@ python src/continue_train.py
 ## Evaluation
 
 ```bash
-python src/evaluate.py
-```
-
-Metrics:
-
-```text
-Pixel Accuracy
+uv run --locked python src/evaluate.py
+uv run --locked python src/evaluate_pixel_accuracy.py
+uv run --locked python src/evaluate_miou.py
 ```
 
 ---
@@ -142,7 +148,7 @@ Pixel Accuracy
 ## Inference
 
 ```bash
-python src/inference.py
+uv run --locked python src/inference.py
 ```
 
 Output:
@@ -158,7 +164,7 @@ logs/pred_mask.png
 Visualize prediction result:
 
 ```bash
-python src/visualize_mask.py
+uv run --locked python src/visualize_mask.py
 ```
 
 Output:

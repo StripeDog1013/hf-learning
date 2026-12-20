@@ -1,16 +1,11 @@
-from pathlib import Path
-
 from datasets import load_dataset
 
-from config import DATASET_NAME
-
-
-OUTPUT_ROOT = Path("data/scene_parse_150")
+from config import DATASET_NAME, LOCAL_DATA_DIR
 
 
 def save_split(dataset, split_name: str) -> None:
-    output_image_dir = OUTPUT_ROOT / split_name / "images"
-    output_mask_dir = OUTPUT_ROOT / split_name / "masks"
+    output_image_dir = LOCAL_DATA_DIR / split_name / "images"
+    output_mask_dir = LOCAL_DATA_DIR / split_name / "masks"
 
     output_image_dir.mkdir(parents=True, exist_ok=True)
     output_mask_dir.mkdir(parents=True, exist_ok=True)
@@ -36,7 +31,7 @@ def main() -> None:
     save_split(dataset["validation"], "validation")
 
     print("\nDataset images and masks saved.")
-    print(f"Output: {OUTPUT_ROOT}")
+    print(f"Output: {LOCAL_DATA_DIR}")
 
 
 if __name__ == "__main__":

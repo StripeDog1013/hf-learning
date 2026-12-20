@@ -1,29 +1,19 @@
-import os
+from pathlib import Path
 
 from config import (
-    USE_CUDA_VISIBLE_DEVICES,
-    PHYSICAL_CUDA_ID,
+    CUDA_ID,
+    OUTPUT_DIR,
+    LOG_DIR,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
-
-from pathlib import Path
 
 import numpy as np
 import torch
 from PIL import Image
 
-from config import (
-    CUDA_ID,
-    OUTPUT_DIR,
-)
-
 from device import get_device, print_device_info
 from dataset import load_datasets
 from image_processor import load_image_processor
 from load_model import load_model_for_inference
-
 
 MODEL_PATH = f"{OUTPUT_DIR}/final_model"
 
@@ -33,7 +23,7 @@ TARGET_SPLIT = "validation"
 # Noneなら全件、整数ならその件数だけ保存
 MAX_SAMPLES = None
 
-OUTPUT_ROOT = "logs/visualizations"
+OUTPUT_ROOT = Path(LOG_DIR) / "visualizations"
 
 
 def create_color_palette(
@@ -233,7 +223,7 @@ def main():
 
     dataset = get_target_dataset()
 
-    image_processor = load_image_processor()
+    image_processor = load_image_processor(MODEL_PATH)
 
     model = load_model_for_inference(
         MODEL_PATH,
