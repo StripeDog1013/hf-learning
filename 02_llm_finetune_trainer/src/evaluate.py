@@ -11,12 +11,11 @@ from config import (
     CUDA_ID,
     BATCH_SIZE,
     OUTPUT_DIR,
-    LOG_DIR,
     SEED,
 )
 
 from device import print_device_info
-from load_model import load_tokenizer, load_model
+from inference import load_finetuned_model
 from dataset import load_valid_dataset, print_dataset_info
 from tokenizer_utils import (
     tokenize_dataset,
@@ -27,9 +26,9 @@ from tokenizer_utils import (
 def build_eval_args() -> TrainingArguments:
     return TrainingArguments(
         output_dir=OUTPUT_DIR,
-        logging_dir=LOG_DIR,
         per_device_eval_batch_size=BATCH_SIZE,
         fp16=torch.cuda.is_available(),
+        dataloader_pin_memory=torch.cuda.is_available(),
         report_to="none",
         seed=SEED,
     )
@@ -38,8 +37,7 @@ def build_eval_args() -> TrainingArguments:
 def main() -> None:
     print_device_info(cuda_id=CUDA_ID)
 
-    tokenizer = load_tokenizer()
-    model = load_model()
+    tokenizer, model = load_finetuned_model()
 
     valid_dataset = load_valid_dataset()
 

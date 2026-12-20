@@ -1,5 +1,7 @@
 # 02_llm_finetune_trainer
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本章では Hugging Face Trainer を利用して LLM のファインチューニングを行う。
@@ -53,12 +55,11 @@
     ├─ config.py
     ├─ device.py
     ├─ dataset.py
-    ├─ tokenizer.py
+    ├─ tokenizer_utils.py
     ├─ load_model.py
     ├─ utils.py
     ├─ train.py
     ├─ resume_train.py
-    ├─ continue_train.py
     ├─ evaluate.py
     └─ inference.py
 ```
@@ -70,7 +71,7 @@
 例：
 
 ```python
-MODEL_NAME = "microsoft/Phi-3-mini-4k-instruct"
+MODEL_NAME = "Qwen/Qwen2.5-0.5B-Instruct"
 ```
 
 学習時は比較的小型のモデルを利用する。
@@ -79,28 +80,19 @@ MODEL_NAME = "microsoft/Phi-3-mini-4k-instruct"
 
 ## 使用データセット
 
-例：
+この章の `data/train.jsonl` と `data/valid.jsonl` を UTF-8 で用意します。
+1 行に 1 件ずつ、質問を `instruction`、回答を `response` に入れます。検証用には学習とは別の例を使います。
 
-```python
-DATASET_NAME = "Abirate/english_quotes"
+`data/train.jsonl`
+
+```json
+{"instruction":"日本の首都はどこですか？","response":"東京です。"}
 ```
 
-構造：
+`data/valid.jsonl`
 
-```txt
-quote
-author
-tags
-```
-
-サンプル：
-
-```txt
-Quote:
-Be yourself; everyone else is already taken.
-
-Author:
-Oscar Wilde
+```json
+{"instruction":"フランスの首都はどこですか？","response":"パリです。"}
 ```
 
 ---
@@ -130,9 +122,9 @@ Evaluation
 ```python
 from datasets import load_dataset
 
-dataset = load_dataset(
-    DATASET_NAME
-)
+from config import TRAIN_FILE
+
+dataset = load_dataset("json", data_files=TRAIN_FILE, split="train")
 ```
 
 ---
@@ -144,7 +136,7 @@ tokenizer(
     text,
     truncation=True,
     padding="max_length",
-    max_length=128,
+    max_length=256,
 )
 ```
 
@@ -255,7 +247,7 @@ save_steps=100
 ## 学習実行
 
 ```powershell
-python .\src\train.py
+uv run --locked python src/train.py
 ```
 
 出力：
@@ -292,10 +284,12 @@ trainer_state
 
 ## Resume Training
 
+`checkpoints/checkpoint-*` がある場合に、直近のチェックポイントから学習を再開します。
+
 途中から再開する。
 
 ```powershell
-python .\src\resume_train.py
+uv run --locked python src/resume_train.py
 ```
 
 内部：
@@ -308,35 +302,12 @@ trainer.train(
 
 ---
 
-## Continue Training
-
-学習済みモデルを読み込み、
-新たな学習を開始する。
-
-```powershell
-python .\src\continue_train.py
-```
-
-入力：
-
-```txt
-checkpoints/final_model
-```
-
-出力：
-
-```txt
-checkpoints/continued_model
-```
-
----
-
 ## Evaluation
 
-評価実行：
+学習で保存した `checkpoints/final_model` を `data/valid.jsonl` で評価します。
 
 ```powershell
-python .\src\evaluate.py
+uv run --locked python src/evaluate.py
 ```
 
 出力例：
@@ -352,7 +323,7 @@ eval_loss: 1.82
 学習済みモデルによる推論。
 
 ```powershell
-python .\src\inference.py
+uv run --locked python src/inference.py
 ```
 
 入力：
@@ -449,7 +420,6 @@ tokenizer.save_pretrained(
 * TrainingArguments
 * Checkpoint
 * Resume Training
-* Continue Training
 * Evaluation
 * Fine-Tuning
 * Language Modeling

@@ -4,6 +4,10 @@
 学習設定ファイル
 """
 
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+
 # ==================================================
 # Model
 # ==================================================
@@ -24,8 +28,8 @@ USE_FP16 = False
 # Dataset
 # ==================================================
 
-TRAIN_FILE = "data/train.jsonl"
-VALID_FILE = "data/valid.jsonl"
+TRAIN_FILE = str(ROOT_DIR / "data" / "train.jsonl")
+VALID_FILE = str(ROOT_DIR / "data" / "valid.jsonl")
 
 MAX_LENGTH = 256
 
@@ -57,9 +61,9 @@ EVAL_STEPS = 50
 # Output
 # ==================================================
 
-OUTPUT_DIR = "./checkpoints"
+OUTPUT_DIR = str(ROOT_DIR / "checkpoints")
 
-LOG_DIR = "./logs"
+LOG_DIR = str(ROOT_DIR / "logs")
 
 # ==================================================
 # Checkpoint
