@@ -1,5 +1,7 @@
 # 06_detr_object_detection
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本章では Hugging Face Transformers の DETR (DEtection TRansformer) を用いて物体検出モデルを学習する。
@@ -7,13 +9,13 @@
 使用モデル：
 
 ```python
-facebook/detr-resnet-50
+facebook/detr-resnet-101
 ```
 
 使用データセット：
 
 ```python
-cppe-5
+rishitdagli/cppe-5
 ```
 
 CPPE-5 は医療用保護具を検出する物体検出データセットであり、以下の5クラスを含む。
@@ -96,34 +98,14 @@ bbox=(320, 60, 420, 250)
 
 ---
 
-## データセット確認
-
-```powershell
-python .\src\dataset.py
-```
-
-出力例：
-
-```txt
-Rows : 1000
-Columns :
-[
-    image_id,
-    image,
-    width,
-    height,
-    objects
-]
-```
-
----
-
 ## データセット保存
+
+初回はこの手順でデータを保存します。Hub から直接読み込む場合は `src/config.py` の `USE_LOCAL_IMAGE_FOLDER` を `False` にすると省略できます。
 
 Hugging Face Dataset をローカルへ保存する。
 
 ```powershell
-python .\src\save_dataset_images.py
+uv run --locked python src/save_dataset_images.py
 ```
 
 保存先：
@@ -142,10 +124,32 @@ data/
 
 ---
 
+## データセット確認
+
+```powershell
+uv run --locked python src/dataset.py
+```
+
+出力例：
+
+```txt
+Rows : 1000
+Columns :
+[
+    image_id,
+    image,
+    width,
+    height,
+    objects
+]
+```
+
+---
+
 ## 学習
 
 ```powershell
-python .\src\train.py
+uv run --locked python src/train.py
 ```
 
 モデル保存先：
@@ -161,7 +165,7 @@ checkpoints/final_model
 途中で中断された学習を再開する。
 
 ```powershell
-python .\src\resume_train.py
+uv run --locked python src/resume_train.py
 ```
 
 使用対象：
@@ -177,7 +181,7 @@ checkpoints/checkpoint-xxxx
 既存モデルを読み込み、新しい学習を開始する。
 
 ```powershell
-python .\src\continue_train.py
+uv run --locked python src/continue_train.py
 ```
 
 入力：
@@ -199,7 +203,7 @@ checkpoints/continued_model
 アノテーションが正しいか確認する。
 
 ```powershell
-python .\src\visualize_ground_truth.py
+uv run --locked python src/visualize_ground_truth.py
 ```
 
 出力：
@@ -215,7 +219,7 @@ logs/ground_truth/
 1枚画像に対して推論を実行する。
 
 ```powershell
-python .\src\inference.py
+uv run --locked python src/inference.py
 ```
 
 出力：
@@ -231,7 +235,7 @@ logs/inference_result.jpg
 検出結果を画像へ描画する。
 
 ```powershell
-python .\src\visualize_boxes.py
+uv run --locked python src/visualize_boxes.py
 ```
 
 出力：
@@ -247,7 +251,7 @@ logs/predicted_boxes/
 ### Eval Loss
 
 ```powershell
-python .\src\evaluate.py
+uv run --locked python src/evaluate.py
 ```
 
 出力例：
@@ -261,7 +265,7 @@ eval_loss: 2.13
 ### mAP
 
 ```powershell
-python .\src\evaluate_map.py
+uv run --locked python src/evaluate_map.py
 ```
 
 出力例：

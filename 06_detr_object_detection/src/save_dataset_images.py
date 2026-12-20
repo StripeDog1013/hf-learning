@@ -1,10 +1,7 @@
 import json
-from pathlib import Path
 
-from dataset import load_datasets
-
-
-OUTPUT_DIR = Path("data/cppe-5")
+from config import LOCAL_DATA_DIR
+from dataset import load_hub_datasets
 
 
 def save_split(
@@ -12,13 +9,13 @@ def save_split(
     split_name: str,
 ):
     image_dir = (
-        OUTPUT_DIR
+        LOCAL_DATA_DIR
         / split_name
         / "images"
     )
 
     annotation_dir = (
-        OUTPUT_DIR
+        LOCAL_DATA_DIR
         / split_name
         / "annotations"
     )
@@ -88,9 +85,7 @@ def save_split(
 
 
 def main():
-    train_dataset, valid_dataset = (
-        load_datasets()
-    )
+    train_dataset, valid_dataset = load_hub_datasets()
 
     save_split(
         train_dataset,

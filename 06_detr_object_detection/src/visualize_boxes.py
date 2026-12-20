@@ -1,19 +1,13 @@
-import os
-
-from config import USE_CUDA_VISIBLE_DEVICES, PHYSICAL_CUDA_ID
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
-
 from pathlib import Path
-
-import torch
-from PIL import ImageDraw
 
 from config import (
     CUDA_ID,
     OUTPUT_DIR,
+    LOG_DIR,
 )
+
+import torch
+from PIL import ImageDraw
 
 from device import get_device, print_device_info
 from dataset import load_datasets
@@ -22,7 +16,6 @@ from load_model import (
     load_model_for_inference,
     ID2LABEL,
 )
-
 
 MODEL_PATH = f"{OUTPUT_DIR}/final_model"
 
@@ -35,7 +28,7 @@ SCORE_THRESHOLD = 0.50
 # Noneなら全件、整数なら件数制限
 MAX_SAMPLES = None # 20
 
-OUTPUT_ROOT = Path("logs/predicted_boxes")
+OUTPUT_ROOT = Path(LOG_DIR) / "predicted_boxes"
 
 
 def get_dataset():
@@ -185,7 +178,7 @@ def main():
 
     dataset = get_dataset()
 
-    image_processor = load_image_processor()
+    image_processor = load_image_processor(MODEL_PATH)
 
     model = load_model_for_inference(
         MODEL_PATH,

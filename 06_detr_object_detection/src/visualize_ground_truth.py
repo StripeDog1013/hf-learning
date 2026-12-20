@@ -1,7 +1,8 @@
 from pathlib import Path
 
-from PIL import ImageDraw, ImageFont
+from PIL import ImageDraw
 
+from config import LOG_DIR
 from dataset import load_datasets
 from load_model import ID2LABEL
 
@@ -12,7 +13,7 @@ TARGET_SPLIT = "validation"
 # Noneなら全件、整数ならその件数だけ保存
 MAX_SAMPLES = None
 
-OUTPUT_DIR = Path("logs/ground_truth")
+OUTPUT_DIR = Path(LOG_DIR) / "ground_truth"
 
 
 def get_dataset():

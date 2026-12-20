@@ -1,19 +1,12 @@
-import os
-
-from config import USE_CUDA_VISIBLE_DEVICES, PHYSICAL_CUDA_ID
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
+from config import CUDA_ID, OUTPUT_DIR
 
 import torch
 from torchmetrics.detection.mean_ap import MeanAveragePrecision
 
-from config import CUDA_ID, OUTPUT_DIR
 from device import get_device, print_device_info
 from dataset import load_datasets
 from image_processor import load_image_processor
 from load_model import load_model_for_inference
-
 
 MODEL_PATH = f"{OUTPUT_DIR}/final_model"
 
@@ -101,7 +94,7 @@ def main():
 
     _, valid_dataset = load_datasets()
 
-    image_processor = load_image_processor()
+    image_processor = load_image_processor(MODEL_PATH)
 
     model = load_model_for_inference(
         MODEL_PATH,

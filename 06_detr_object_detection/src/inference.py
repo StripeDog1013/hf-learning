@@ -1,25 +1,18 @@
-import os
-
-from config import USE_CUDA_VISIBLE_DEVICES, PHYSICAL_CUDA_ID
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
-
 from pathlib import Path
-
-import torch
-from PIL import Image, ImageDraw
 
 from config import (
     CUDA_ID,
     OUTPUT_DIR,
+    LOG_DIR,
 )
+
+import torch
+from PIL import ImageDraw
 
 from device import get_device, print_device_info
 from dataset import load_datasets
 from image_processor import load_image_processor
 from load_model import load_model_for_inference
-
 
 MODEL_PATH = f"{OUTPUT_DIR}/final_model"
 
@@ -27,7 +20,7 @@ SAMPLE_INDEX = 10
 
 SCORE_THRESHOLD = 0.5
 
-OUTPUT_PATH = "logs/inference_result.jpg"
+OUTPUT_PATH = Path(LOG_DIR) / "inference_result.jpg"
 
 
 def draw_predictions(
@@ -69,7 +62,7 @@ def draw_predictions(
 def predict(image):
     device = get_device(cuda_id=CUDA_ID)
 
-    image_processor = load_image_processor()
+    image_processor = load_image_processor(MODEL_PATH)
 
     model = load_model_for_inference(
         MODEL_PATH,

@@ -1,4 +1,7 @@
+import os
 from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 # ==================================================
@@ -9,19 +12,14 @@ DATASET_NAME = "rishitdagli/cppe-5"
 
 USE_LOCAL_IMAGE_FOLDER = True
 
-LOCAL_DATA_DIR = (
-    Path(__file__).parent.parent
-    / "data"
-    / "cppe-5"
-)
+LOCAL_DATA_DIR = ROOT_DIR / "data" / "cppe-5"
 
 
 # ==================================================
 # Model
 # ==================================================
 
-MODEL_NAME =  "facebook/detr-resnet-50"
-MODEL_NAME =  "facebook/detr-resnet-101"
+MODEL_NAME = "facebook/detr-resnet-101"
 
 NUM_LABELS = 5
 
@@ -68,9 +66,9 @@ SAVE_STRATEGY = "steps"
 # Output
 # ==================================================
 
-OUTPUT_DIR = "checkpoints"
+OUTPUT_DIR = str(ROOT_DIR / "checkpoints")
 
-LOG_DIR = "logs"
+LOG_DIR = str(ROOT_DIR / "logs")
 
 
 # ==================================================
@@ -82,3 +80,6 @@ CUDA_ID = 0
 USE_CUDA_VISIBLE_DEVICES = True
 
 PHYSICAL_CUDA_ID = 0
+
+if USE_CUDA_VISIBLE_DEVICES:
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(PHYSICAL_CUDA_ID))

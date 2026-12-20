@@ -3,8 +3,10 @@ from pathlib import Path
 import torch
 from transformers import set_seed
 
+from config import LOG_DIR
 
-def create_directory(path: str) -> None:
+
+def create_directory(path: str | Path) -> None:
     Path(path).mkdir(
         parents=True,
         exist_ok=True,
@@ -54,7 +56,7 @@ def print_model_info(model) -> None:
 def main():
     print("=== utils.py Test ===")
 
-    create_directory("logs/utils_test")
+    create_directory(Path(LOG_DIR) / "utils_test")
     print("Directory Test: OK")
 
     initialize_seed(42)

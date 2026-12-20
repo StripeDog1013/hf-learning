@@ -5,11 +5,11 @@ from transformers import AutoImageProcessor
 from config import MODEL_NAME
 
 
-def load_image_processor():
-    print(f"Loading image processor: {MODEL_NAME}")
+def load_image_processor(model_name_or_path: str = MODEL_NAME):
+    print(f"Loading image processor: {model_name_or_path}")
 
     return AutoImageProcessor.from_pretrained(
-        MODEL_NAME,
+        model_name_or_path,
     )
 
 
@@ -58,64 +58,23 @@ def transform_example(example, image_processor):
 
 
 def collate_fn(batch):
-        pixel_values_list = [
-            item["pixel_values"]
-            for item in batch
-        ]
+    """バッチ内の最大サイズに合わせ、画像部分だけが 1 のマスクを作る。"""
+    images = [item["pixel_values"] for item in batch]
+    height = max(image.shape[1] for image in images)
+    width = max(image.shape[2] for image in images)
 
-        labels = [
-            item["labels"]
-            for item in batch
-        ]
+    pixels = images[0].new_zeros((len(batch), images[0].shape[0], height, width))
+    masks = images[0].new_zeros((len(batch), height, width), dtype=torch.long)
+    for index, image in enumerate(images):
+        h, w = image.shape[1:]
+        pixels[index, :, :h, :w] = image
+        masks[index, :h, :w] = 1
 
-        max_height = max(
-            pixel_values.shape[1]
-            for pixel_values in pixel_values_list
-        )
-
-        max_width = max(
-            pixel_values.shape[2]
-            for pixel_values in pixel_values_list
-        )
-
-        padded_pixel_values = []
-        pixel_masks = []
-
-        for pixel_values in pixel_values_list:
-            _, height, width = pixel_values.shape
-
-            padded = torch.zeros(
-                3,
-                max_height,
-                max_width,
-                dtype=pixel_values.dtype,
-            )
-
-            padded[
-                :,
-                :height,
-                :width,
-            ] = pixel_values
-
-            pixel_mask = torch.zeros(
-                max_height,
-                max_width,
-                dtype=torch.long,
-            )
-
-            pixel_mask[
-                :height,
-                :width,
-            ] = 1
-
-            padded_pixel_values.append(padded)
-            pixel_masks.append(pixel_mask)
-
-        return {
-            "pixel_values": torch.stack(padded_pixel_values),
-            "pixel_mask": torch.stack(pixel_masks),
-            "labels": labels,
-        }
+    return {
+        "pixel_values": pixels,
+        "pixel_mask": masks,
+        "labels": [item["labels"] for item in batch],
+    }
 
 
 class ObjectDetectionDataset:
