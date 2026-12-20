@@ -1,5 +1,3 @@
-import os
-
 from config import (
     BASE_MODEL_NAME,
     CUDA_ID,
@@ -8,21 +6,11 @@ from config import (
     NEGATIVE_PROMPT,
     NUM_INFERENCE_STEPS,
     OUTPUT_DIR,
-    PHYSICAL_CUDA_ID,
     PROMPT,
     SEED,
-    USE_CUDA_VISIBLE_DEVICES,
     WIDTH,
     create_dirs,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-# Mac側のOpenMP競合回避用
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 import torch
 from diffusers import StableDiffusionXLPipeline

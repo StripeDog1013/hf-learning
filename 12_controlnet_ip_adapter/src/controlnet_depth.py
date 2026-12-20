@@ -1,44 +1,28 @@
-import os
-
 from config import (
     BASE_MODEL_NAME,
     CONTROLNET_DEPTH_MODEL,
     CUDA_ID,
     GUIDANCE_SCALE,
     HEIGHT,
-    IMAGE_DIR,
     MAX_IMAGE_SIZE,
     NEGATIVE_PROMPT,
     NUM_INFERENCE_STEPS,
     OUTPUT_DIR,
-    PHYSICAL_CUDA_ID,
     PROMPT,
     SEED,
-    USE_CUDA_VISIBLE_DEVICES,
     WIDTH,
     create_dirs,
 )
 
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
-
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-
 import torch
-import numpy as np
-
-from diffusers import (
-    ControlNetModel,
-    StableDiffusionXLControlNetPipeline,
-)
-from PIL import Image
-# from transformers import pipeline
 import torch.nn.functional as F
+from PIL import Image
 from transformers import (
     AutoImageProcessor,
     AutoModelForDepthEstimation,
 )
 
+from controlnet_pipeline import generate_image, get_input_image_path, load_pipeline
 from device import (
     clear_cuda_cache,
     get_torch_device,
@@ -58,25 +42,11 @@ from utils import (
     set_seed,
 )
 
-
 DEPTH_MODEL_NAME = "depth-anything/Depth-Anything-V2-Small-hf"
-
-
-def get_input_image_path():
-    image_path = IMAGE_DIR / "sample.jpg"
-
-    if not image_path.exists():
-        raise FileNotFoundError(
-            f"Input image not found: {image_path}\n"
-            "Please place an image at data/images/sample.jpg"
-        )
-
-    return image_path
 
 
 def create_depth_image(
     image: Image.Image,
-    device: torch.device,
 ) -> Image.Image:
 
     # Depth推定はCPUで固定する
@@ -117,11 +87,9 @@ def create_depth_image(
 
     depth = prediction.squeeze().cpu().numpy()
 
-    depth = (
-        (depth - depth.min())
-        / (depth.max() - depth.min())
-        * 255.0
-    )
+    depth = depth - depth.min()
+    if depth.max() > 0:
+        depth = depth / depth.max() * 255.0
 
     depth = depth.astype("uint8")
 
@@ -131,72 +99,7 @@ def create_depth_image(
     return depth_image
 
 
-def load_controlnet(
-    device: torch.device,
-):
-    controlnet = ControlNetModel.from_pretrained(
-        CONTROLNET_DEPTH_MODEL,
-        torch_dtype=(
-            torch.float16
-            if device.type == "cuda"
-            else torch.float32
-        ),
-        variant=(
-            "fp16"
-            if device.type == "cuda"
-            else None
-        ),
-        use_safetensors=True,
-    )
-
-    controlnet.to(device)
-
-    return controlnet
-
-
-def load_pipeline(
-    device: torch.device,
-    controlnet,
-):
-    dtype = (
-        torch.float16
-        if device.type == "cuda"
-        else torch.float32
-    )
-
-    pipe = StableDiffusionXLControlNetPipeline.from_pretrained(
-        BASE_MODEL_NAME,
-        controlnet=controlnet,
-        torch_dtype=dtype,
-        variant=(
-            "fp16"
-            if device.type == "cuda"
-            else None
-        ),
-        use_safetensors=True,
-    )
-
-    pipe.to(device)
-
-    # 念のため、主要コンポーネントを明示的に移動
-    pipe.text_encoder.to(device)
-    pipe.text_encoder_2.to(device)
-    pipe.unet.to(device)
-    pipe.vae.to(device)
-    pipe.controlnet.to(device)
-
-    try:
-        pipe.enable_xformers_memory_efficient_attention()
-        print_header("xFormers enabled.")
-    except Exception as e:
-        print_header(f"xFormers not enabled: {e}")
-
-    return pipe
-
-
-def prepare_control_image(
-    device: torch.device,
-):
+def prepare_control_image():
     image_path = get_input_image_path()
 
     image = load_image(image_path)
@@ -216,45 +119,12 @@ def prepare_control_image(
     print_header("Resized Image")
     print_image_info(image)
 
-    depth_image = create_depth_image(
-        image=image,
-        device=device,
-    )
+    depth_image = create_depth_image(image)
 
     print_header("Depth Image")
     print_image_info(depth_image)
 
     return image_path, image, depth_image
-
-
-def generate_image(
-    pipe,
-    control_image,
-    device: torch.device,
-):
-    generator = torch.Generator(
-        device=device
-    ).manual_seed(SEED)
-
-    print("text_encoder:", next(pipe.text_encoder.parameters()).device)
-    print("text_encoder_2:", next(pipe.text_encoder_2.parameters()).device)
-    print("unet:", next(pipe.unet.parameters()).device)
-    print("vae:", next(pipe.vae.parameters()).device)
-    print("controlnet:", next(pipe.controlnet.parameters()).device)
-
-    image = pipe(
-        prompt=PROMPT,
-        negative_prompt=NEGATIVE_PROMPT,
-        image=control_image,
-        height=HEIGHT,
-        width=WIDTH,
-        num_inference_steps=NUM_INFERENCE_STEPS,
-        guidance_scale=GUIDANCE_SCALE,
-        controlnet_conditioning_scale=0.8,
-        generator=generator,
-    ).images[0]
-
-    return image
 
 
 def main():
@@ -271,9 +141,7 @@ def main():
         cuda_id=CUDA_ID
     )
 
-    input_path, original_image, depth_image = prepare_control_image(
-        device=device
-    )
+    input_path, original_image, depth_image = prepare_control_image()
 
     timestamp = get_timestamp()
 
@@ -287,19 +155,13 @@ def main():
         depth_path,
     )
 
-    controlnet = load_controlnet(
-        device=device
-    )
-
-    pipe = load_pipeline(
-        device=device,
-        controlnet=controlnet,
-    )
+    pipe = load_pipeline(CONTROLNET_DEPTH_MODEL, device)
 
     generated_image = generate_image(
         pipe=pipe,
         control_image=depth_image,
         device=device,
+        conditioning_scale=0.8,
     )
 
     output_path = (

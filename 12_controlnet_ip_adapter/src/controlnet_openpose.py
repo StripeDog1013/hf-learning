@@ -1,38 +1,22 @@
-import os
-
 from config import (
     BASE_MODEL_NAME,
     CONTROLNET_OPENPOSE_MODEL,
     CUDA_ID,
     GUIDANCE_SCALE,
     HEIGHT,
-    IMAGE_DIR,
     MAX_IMAGE_SIZE,
     NEGATIVE_PROMPT,
     NUM_INFERENCE_STEPS,
     OUTPUT_DIR,
-    PHYSICAL_CUDA_ID,
     PROMPT,
     SEED,
-    USE_CUDA_VISIBLE_DEVICES,
     WIDTH,
     create_dirs,
 )
 
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-
-import torch
 from controlnet_aux import OpenposeDetector
-from diffusers import (
-    ControlNetModel,
-    StableDiffusionXLControlNetPipeline,
-)
 
+from controlnet_pipeline import generate_image, get_input_image_path, load_pipeline
 from device import (
     clear_cuda_cache,
     get_torch_device,
@@ -52,22 +36,9 @@ from utils import (
     set_seed,
 )
 
-
 OPENPOSE_PREPROCESSOR_MODEL = (
     "lllyasviel/ControlNet"
 )
-
-
-def get_input_image_path():
-    image_path = IMAGE_DIR / "sample.jpg"
-
-    if not image_path.exists():
-        raise FileNotFoundError(
-            f"Input image not found: {image_path}\n"
-            "Please place an image at data/images/sample.jpg"
-        )
-
-    return image_path
 
 
 def create_openpose_image(
@@ -90,69 +61,6 @@ def create_openpose_image(
     )
 
     return pose_image
-
-
-def load_controlnet(
-    device: torch.device,
-):
-    controlnet = ControlNetModel.from_pretrained(
-        CONTROLNET_OPENPOSE_MODEL,
-        torch_dtype=(
-            torch.float16
-            # if device.type == "cuda"
-            # else torch.float32
-        ),
-        variant=(
-            "fp16"
-            # if device.type == "cuda"
-            # else None
-        ),
-        use_safetensors=True,
-    )
-
-    controlnet.to(device)
-
-    return controlnet
-
-
-def load_pipeline(
-    device: torch.device,
-    controlnet,
-):
-    dtype = (
-        torch.float16
-        # if device.type == "cuda"
-        # else torch.float32
-    )
-
-    pipe = StableDiffusionXLControlNetPipeline.from_pretrained(
-        BASE_MODEL_NAME,
-        controlnet=controlnet,
-        torch_dtype=dtype,
-        variant=(
-            "fp16"
-            # if device.type == "cuda"
-            # else None
-        ),
-        use_safetensors=True,
-    )
-
-    pipe.to(device)
-
-    # Depth版と同様、主要コンポーネントを明示的に同じdeviceへ揃える
-    pipe.text_encoder.to(device)
-    pipe.text_encoder_2.to(device)
-    pipe.unet.to(device)
-    pipe.vae.to(device)
-    pipe.controlnet.to(device)
-
-    try:
-        pipe.enable_xformers_memory_efficient_attention()
-        print_header("xFormers enabled.")
-    except Exception as e:
-        print_header(f"xFormers not enabled: {e}")
-
-    return pipe
 
 
 def prepare_control_image():
@@ -193,30 +101,6 @@ def prepare_control_image():
     return image_path, image, pose_image
 
 
-def generate_image(
-    pipe,
-    control_image,
-    device: torch.device,
-):
-    generator = torch.Generator(
-        device=device
-    ).manual_seed(SEED)
-
-    image = pipe(
-        prompt=PROMPT,
-        negative_prompt=NEGATIVE_PROMPT,
-        image=control_image,
-        height=HEIGHT,
-        width=WIDTH,
-        num_inference_steps=NUM_INFERENCE_STEPS,
-        guidance_scale=GUIDANCE_SCALE,
-        controlnet_conditioning_scale=0.9,
-        generator=generator,
-    ).images[0]
-
-    return image
-
-
 def main():
 
     print_header("ControlNet OpenPose")
@@ -248,19 +132,13 @@ def main():
         pose_path,
     )
 
-    controlnet = load_controlnet(
-        device=device
-    )
-
-    pipe = load_pipeline(
-        device=device,
-        controlnet=controlnet,
-    )
+    pipe = load_pipeline(CONTROLNET_OPENPOSE_MODEL, device)
 
     generated_image = generate_image(
         pipe=pipe,
         control_image=pose_image,
         device=device,
+        conditioning_scale=0.9,
     )
 
     output_path = (

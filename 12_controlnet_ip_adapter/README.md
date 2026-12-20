@@ -1,5 +1,7 @@
 # 12 ControlNet / IP-Adapter
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本セクションでは **Stable Diffusion XL (SDXL)** を利用し、画像生成AIをより細かく制御する方法を学習する。
@@ -132,6 +134,7 @@ SDXL
     ├── utils.py
     ├── image_utils.py
     ├── sdxl_txt2img.py
+    ├── controlnet_pipeline.py
     ├── controlnet_canny.py
     ├── controlnet_depth.py
     ├── controlnet_openpose.py
@@ -210,6 +213,10 @@ SDXL
 ControlNet無し。
 
 ---
+
+## controlnet_pipeline.py
+
+Canny、Depth、OpenPose で SDXL と ControlNet の読み込み、デバイスの選択、画像生成を共有します。
 
 ## controlnet_canny.py
 
@@ -335,34 +342,16 @@ IP-Adapter
 
 # 実行順
 
-推奨。
+ControlNet には `data/images/sample.jpg`、IP-Adapter には `data/reference/reference.jpg` を用意します。比較画像を作る場合は各手法で先に画像を生成します。
 
-```text
-① sdxl_txt2img.py
-
-↓
-
-② controlnet_canny.py
-
-↓
-
-③ controlnet_depth.py
-
-↓
-
-④ controlnet_openpose.py
-
-↓
-
-⑤ ip_adapter.py
-
-↓
-
-⑥ comparison.py
-
-↓
-
-⑦ batch_generate.py
+```sh
+uv run --locked python src/sdxl_txt2img.py
+uv run --locked python src/controlnet_canny.py
+uv run --locked python src/controlnet_depth.py
+uv run --locked python src/controlnet_openpose.py
+uv run --locked python src/ip_adapter.py
+uv run --locked python src/comparison.py
+uv run --locked python src/batch_generate.py
 ```
 
 ---
@@ -514,20 +503,7 @@ triton not found
 
 ## ControlNet OpenPose
 
-OpenPoseモデルによっては
-
-```text
-diffusion_pytorch_model.fp16.safetensors
-```
-
-が存在しない場合がある。
-
-その際は
-
-* variant指定を外す
-* fp16対応モデルへ変更する
-
-などの対応が必要になる。
+既定の `r3gm/controlnet-openpose-sdxl-1.0-fp16` は fp16 版の重みを使用します。CPU と MPS では、読み込み時に float32 へ変換します。
 
 ---
 

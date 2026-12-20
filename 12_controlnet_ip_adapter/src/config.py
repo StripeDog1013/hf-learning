@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 
@@ -29,6 +30,9 @@ PHYSICAL_CUDA_ID = 0
 USE_CUDA_VISIBLE_DEVICES = True
 
 CUDA_ID = 0
+
+if USE_CUDA_VISIBLE_DEVICES:
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(PHYSICAL_CUDA_ID))
 
 
 # ============================================================

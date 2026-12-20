@@ -1,37 +1,20 @@
-import os
-
 from config import (
     BASE_MODEL_NAME,
     CONTROLNET_CANNY_MODEL,
     CUDA_ID,
     GUIDANCE_SCALE,
     HEIGHT,
-    IMAGE_DIR,
     MAX_IMAGE_SIZE,
     NEGATIVE_PROMPT,
     NUM_INFERENCE_STEPS,
     OUTPUT_DIR,
-    PHYSICAL_CUDA_ID,
     PROMPT,
     SEED,
-    USE_CUDA_VISIBLE_DEVICES,
     WIDTH,
     create_dirs,
 )
 
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-
-import torch
-from diffusers import (
-    ControlNetModel,
-    StableDiffusionXLControlNetPipeline,
-)
-
+from controlnet_pipeline import generate_image, get_input_image_path, load_pipeline
 from device import (
     clear_cuda_cache,
     get_torch_device,
@@ -53,72 +36,6 @@ from utils import (
 )
 
 
-def get_input_image_path():
-    image_path = IMAGE_DIR / "sample.jpg"
-
-    if not image_path.exists():
-        raise FileNotFoundError(
-            f"Input image not found: {image_path}\n"
-            "Please place an image at data/images/sample.jpg"
-        )
-
-    return image_path
-
-
-def load_controlnet(
-    device: torch.device,
-):
-    controlnet = ControlNetModel.from_pretrained(
-        CONTROLNET_CANNY_MODEL,
-        torch_dtype=(
-            torch.float16
-            if device.type == "cuda"
-            else torch.float32
-        ),
-        variant=(
-            "fp16"
-            if device.type == "cuda"
-            else None
-        ),
-        use_safetensors=True,
-    )
-
-    controlnet.to(device)
-
-    return controlnet
-
-
-def load_pipeline(
-    device: torch.device,
-    controlnet,
-):
-    pipe = StableDiffusionXLControlNetPipeline.from_pretrained(
-        BASE_MODEL_NAME,
-        controlnet=controlnet,
-        torch_dtype=(
-            torch.float16
-            if device.type == "cuda"
-            else torch.float32
-        ),
-        variant=(
-            "fp16"
-            if device.type == "cuda"
-            else None
-        ),
-        use_safetensors=True,
-    )
-
-    pipe.to(device)
-
-    try:
-        pipe.enable_xformers_memory_efficient_attention()
-        print_header("xFormers enabled.")
-    except Exception as e:
-        print_header(f"xFormers not enabled: {e}")
-
-    return pipe
-
-
 def prepare_control_image():
     image_path = get_input_image_path()
 
@@ -135,10 +52,6 @@ def prepare_control_image():
         image,
         MAX_IMAGE_SIZE,
     )
-
-    # image = image.resize(
-    #     (WIDTH, HEIGHT)
-    # )
 
     print_header("Resized Image")
     print_image_info(
@@ -157,30 +70,6 @@ def prepare_control_image():
     )
 
     return image_path, image, canny_image
-
-
-def generate_image(
-    pipe,
-    control_image,
-    device: torch.device,
-):
-    generator = torch.Generator(
-        device=device
-    ).manual_seed(SEED)
-
-    image = pipe(
-        prompt=PROMPT,
-        negative_prompt=NEGATIVE_PROMPT,
-        image=control_image,
-        height=HEIGHT,
-        width=WIDTH,
-        num_inference_steps=NUM_INFERENCE_STEPS,
-        guidance_scale=GUIDANCE_SCALE,
-        controlnet_conditioning_scale=1.0,
-        generator=generator,
-    ).images[0]
-
-    return image
 
 
 def main():
@@ -213,19 +102,13 @@ def main():
         canny_path,
     )
 
-    controlnet = load_controlnet(
-        device=device
-    )
-
-    pipe = load_pipeline(
-        device=device,
-        controlnet=controlnet,
-    )
+    pipe = load_pipeline(CONTROLNET_CANNY_MODEL, device)
 
     generated_image = generate_image(
         pipe=pipe,
         control_image=canny_image,
         device=device,
+        conditioning_scale=1.0,
     )
 
     output_path = (

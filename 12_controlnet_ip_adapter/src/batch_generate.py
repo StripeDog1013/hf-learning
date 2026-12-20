@@ -1,5 +1,3 @@
-import os
-
 from config import (
     BASE_MODEL_NAME,
     CUDA_ID,
@@ -8,19 +6,10 @@ from config import (
     NEGATIVE_PROMPT,
     NUM_INFERENCE_STEPS,
     OUTPUT_DIR,
-    PHYSICAL_CUDA_ID,
     SEED,
-    USE_CUDA_VISIBLE_DEVICES,
     WIDTH,
     create_dirs,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 import torch
 from diffusers import StableDiffusionXLPipeline
@@ -38,7 +27,6 @@ from utils import (
     save_image_prompt,
     set_seed,
 )
-
 
 PROMPTS = [
     "A cute Shiba Inu wearing a blue jacket, realistic, high quality",

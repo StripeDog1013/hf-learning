@@ -1,5 +1,3 @@
-import os
-
 from config import (
     BASE_MODEL_NAME,
     CUDA_ID,
@@ -11,21 +9,12 @@ from config import (
     NEGATIVE_PROMPT,
     NUM_INFERENCE_STEPS,
     OUTPUT_DIR,
-    PHYSICAL_CUDA_ID,
     PROMPT,
     REFERENCE_DIR,
     SEED,
-    USE_CUDA_VISIBLE_DEVICES,
     WIDTH,
     create_dirs,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 import torch
 from diffusers import AutoPipelineForText2Image
@@ -48,7 +37,6 @@ from utils import (
     save_image_prompt,
     set_seed,
 )
-
 
 IP_ADAPTER_SUBFOLDER = "sdxl_models"
 IP_ADAPTER_SCALE = 0.7
