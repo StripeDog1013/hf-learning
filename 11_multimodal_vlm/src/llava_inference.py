@@ -1,27 +1,15 @@
-import os
-
 from config import (
     CUDA_ID,
     DEFAULT_IMAGE,
     MAX_IMAGE_SIZE,
     DO_SAMPLE,
     MAX_NEW_TOKENS,
-    MODEL_NAME,
-    PHYSICAL_CUDA_ID,
+    LLAVA_MODEL_NAME,
     SEED,
     TEMPERATURE,
     TOP_P,
-    USE_CUDA_VISIBLE_DEVICES,
     create_dirs,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-# Mac側のOpenMP競合回避用
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 import torch
 from transformers import (
@@ -51,12 +39,12 @@ def load_llava_model(
 ):
 
     processor = AutoProcessor.from_pretrained(
-        MODEL_NAME
+        LLAVA_MODEL_NAME
     )
 
     model = LlavaForConditionalGeneration.from_pretrained(
-        MODEL_NAME,
-        torch_dtype=(
+        LLAVA_MODEL_NAME,
+        dtype=(
             torch.float16
             if device.type == "cuda"
             else torch.float32

@@ -1,5 +1,7 @@
 # 11 Multimodal (LLaVA, Qwen-VL)
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本セクションでは **Vision Language Model (VLM)** を学習する。
@@ -147,6 +149,7 @@ LLM入力
     ├── utils.py
     ├── image_utils.py
     ├── llava_inference.py
+    ├── qwen_vl.py
     ├── qwen_vl_inference.py
     ├── multi_image_chat.py
     └── webcam_vlm.py
@@ -204,6 +207,8 @@ LLM入力
 ---
 
 ## llava_inference.py
+
+1枚の画像で試す場合は、`data/images/sample.jpg` を用意してください。Qwen でも同じ画像を使えます。
 
 LLaVAを利用した画像説明。
 
@@ -281,7 +286,7 @@ Qwen2.5-VL
 ## LLaVA
 
 ```bash
-python llava_inference.py
+uv run --locked python src/llava_inference.py
 ```
 
 ---
@@ -289,7 +294,7 @@ python llava_inference.py
 ## Qwen2.5-VL
 
 ```bash
-python qwen_vl_inference.py
+uv run --locked python src/qwen_vl_inference.py
 ```
 
 ---
@@ -297,7 +302,7 @@ python qwen_vl_inference.py
 ## Multi Image Chat
 
 ```bash
-python multi_image_chat.py
+uv run --locked python src/multi_image_chat.py
 ```
 
 ---
@@ -305,7 +310,7 @@ python multi_image_chat.py
 ## Webcam
 
 ```bash
-python webcam_vlm.py
+uv run --locked python src/webcam_vlm.py
 ```
 
 ---

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 
@@ -28,18 +29,16 @@ USE_CUDA_VISIBLE_DEVICES = True
 
 CUDA_ID = 0
 
+if USE_CUDA_VISIBLE_DEVICES:
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(PHYSICAL_CUDA_ID))
+
 
 # ============================================================
 # Model Settings
 # ============================================================
 
-# 最初はLLaVAはidx=0
-# Qwen-VLを試す場合はidx=1
-dict_model_name = {
-    0:"llava-hf/llava-1.5-7b-hf",
-    1:"Qwen/Qwen2.5-VL-3B-Instruct",
-    }
-MODEL_NAME = dict_model_name[0]
+LLAVA_MODEL_NAME = "llava-hf/llava-1.5-7b-hf"
+QWEN_VL_MODEL_NAME = "Qwen/Qwen2.5-VL-3B-Instruct"
 
 # ============================================================
 # Generation

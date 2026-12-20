@@ -1,34 +1,10 @@
-import os
-
 from config import (
     CUDA_ID,
     DEFAULT_IMAGE,
-    DO_SAMPLE,
     MAX_IMAGE_SIZE,
-    MAX_NEW_TOKENS,
-    PHYSICAL_CUDA_ID,
+    QWEN_VL_MODEL_NAME,
     SEED,
-    TEMPERATURE,
-    TOP_P,
-    USE_CUDA_VISIBLE_DEVICES,
     create_dirs,
-)
-
-# Qwen-VL用モデル
-QWEN_VL_MODEL_NAME = "Qwen/Qwen2.5-VL-3B-Instruct"
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-# Mac側のOpenMP競合回避用
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-
-import torch
-from transformers import (
-    AutoProcessor,
-    Qwen2_5_VLForConditionalGeneration,
 )
 
 from device import (
@@ -42,117 +18,11 @@ from image_utils import (
     print_image_info,
     resize_keep_aspect,
 )
+from qwen_vl import generate_answer, load_qwen_vl_model
 from utils import (
     print_header,
     save_chat_log,
 )
-
-
-def load_qwen_vl_model(
-    device: torch.device,
-):
-    processor = AutoProcessor.from_pretrained(
-        QWEN_VL_MODEL_NAME
-    )
-
-    model = (
-        Qwen2_5_VLForConditionalGeneration
-        .from_pretrained(
-            QWEN_VL_MODEL_NAME,
-            torch_dtype=(
-                torch.float16
-                if device.type == "cuda"
-                else torch.float32
-            ),
-            device_map=None,
-        )
-    )
-
-    model.to(device)
-    model.eval()
-
-    return processor, model
-
-
-def build_messages(
-    question: str,
-):
-    messages = [
-        {
-            "role": "user",
-            "content": [
-                {
-                    "type": "image",
-                },
-                {
-                    "type": "text",
-                    "text": question,
-                },
-            ],
-        }
-    ]
-
-    return messages
-
-
-@torch.no_grad()
-def generate_answer(
-    image,
-    question: str,
-    processor,
-    model,
-    device: torch.device,
-) -> str:
-
-    messages = build_messages(
-        question
-    )
-
-    text = processor.apply_chat_template(
-        messages,
-        tokenize=False,
-        add_generation_prompt=True,
-    )
-
-    inputs = processor(
-        text=[text],
-        images=[image],
-        return_tensors="pt",
-    )
-
-    inputs = {
-        key: value.to(device)
-        for key, value in inputs.items()
-    }
-
-    generate_kwargs = {
-        "max_new_tokens": MAX_NEW_TOKENS,
-        "do_sample": DO_SAMPLE,
-        "pad_token_id": (
-            processor.tokenizer.eos_token_id
-        ),
-    }
-
-    if DO_SAMPLE:
-        generate_kwargs["temperature"] = TEMPERATURE
-        generate_kwargs["top_p"] = TOP_P
-
-    outputs = model.generate(
-        **inputs,
-        **generate_kwargs,
-    )
-
-    generated_tokens = outputs[
-        0,
-        inputs["input_ids"].shape[1]:,
-    ]
-
-    answer = processor.tokenizer.decode(
-        generated_tokens,
-        skip_special_tokens=True,
-    )
-
-    return answer.strip()
 
 
 def main():
@@ -221,7 +91,7 @@ def main():
             continue
 
         answer = generate_answer(
-            image=image,
+            images=[image],
             question=question,
             processor=processor,
             model=model,
