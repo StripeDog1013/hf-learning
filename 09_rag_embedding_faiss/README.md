@@ -1,5 +1,7 @@
 # 09 RAG + Embedding + FAISS
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本セクションでは、RAG（Retrieval-Augmented Generation）を用いた検索拡張生成システムを実装する。
@@ -72,6 +74,8 @@ Embedding
    ├─ config.py
    ├─ device.py
    ├─ utils.py
+   ├─ faiss_index.py
+   ├─ retrieval.py
    ├─ build_index.py
    ├─ search_index.py
    └─ rag_chat.py
@@ -81,50 +85,7 @@ Embedding
 
 ## 使用環境
 
-### 共通環境
-
-* Python 3.11 / 3.12
-* Anaconda
-* 仮想環境: ml-env
-
-### Windows
-
-* RTX4070Ti
-* RTX4000 Ada
-* CUDA 12.x
-
-### Mac
-
-* Apple M4 Pro
-* MPS対応
-
----
-
-## インストール
-
-### PyTorch
-
-CUDA環境：
-
-```bash
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
-```
-
-### 必要ライブラリ
-
-```bash
-pip install transformers accelerate sentencepiece
-pip install numpy tqdm
-pip install scikit-learn scipy
-```
-
-### FAISS
-
-Windows / macOS：
-
-```bash
-conda install -c conda-forge faiss-cpu
-```
+`uv sync --locked` で FAISS の CPU 版もインストールされます。埋め込みと文章生成には PyTorch が検出した CUDA、MPS または CPU を使います。
 
 ---
 
@@ -138,21 +99,7 @@ USE_CUDA_VISIBLE_DEVICES = True
 CUDA_ID = 0
 ```
 
-使用例：
-
-```python
-import os
-
-from config import (
-    USE_CUDA_VISIBLE_DEVICES,
-    PHYSICAL_CUDA_ID,
-)
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-```
+`src/config.py` で設定します。シェルで `CUDA_VISIBLE_DEVICES` が指定されている場合は、その値が優先されます。
 
 ---
 
@@ -217,8 +164,7 @@ RAGはRetrieval-Augmented Generationの略です。
 ### 2. FAISS Index作成
 
 ```bash
-cd src
-python build_index.py
+uv run --locked python src/build_index.py
 ```
 
 生成：
@@ -234,7 +180,7 @@ outputs/faiss_index/
 ### 3. 類似検索
 
 ```bash
-python search_index.py
+uv run --locked python src/search_index.py
 ```
 
 質問例：
@@ -248,7 +194,7 @@ RAGとは何ですか？
 ### 4. RAGチャット
 
 ```bash
-python rag_chat.py
+uv run --locked python src/rag_chat.py
 ```
 
 終了：
@@ -278,6 +224,14 @@ q
 * 文書読込
 * チャンク分割
 * JSON保存
+
+### faiss_index.py
+
+FAISSのインデックスを保存し、内積で類似検索する。macOSではPyTorchとFAISSが同梱するOpenMPの競合を避けるため、FAISSだけを別プロセスで実行する。起動コマンドは全OSで共通。
+
+### retrieval.py
+
+文書と質問を同じモデルでベクトル化し、FAISSで類似度の高い文書を検索する。
 
 ### build_index.py
 

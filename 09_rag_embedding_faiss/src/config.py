@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 
@@ -36,6 +37,9 @@ USE_CUDA_VISIBLE_DEVICES = True
 # CUDA_VISIBLE_DEVICES使用時は基本的に cuda:0
 CUDA_ID = 0
 
+if USE_CUDA_VISIBLE_DEVICES:
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(PHYSICAL_CUDA_ID))
+
 
 # ============================================================
 # Embedding Model Settings
@@ -46,7 +50,7 @@ EMBEDDING_MODEL_NAME = (
     "intfloat/multilingual-e5-small"
 )
 
-# E5系モデルではquery/passsage prefixを付ける
+# E5系モデルではquery/passage prefixを付ける
 QUERY_PREFIX = "query: "
 PASSAGE_PREFIX = "passage: "
 
@@ -107,32 +111,5 @@ SEED = 42
 # ============================================================
 
 def create_dirs():
-    DATA_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    MODEL_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    OUTPUT_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    CHECKPOINT_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    DOCUMENT_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    INDEX_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+    for path in (DATA_DIR, MODEL_DIR, OUTPUT_DIR, CHECKPOINT_DIR, DOCUMENT_DIR, INDEX_DIR):
+        path.mkdir(parents=True, exist_ok=True)

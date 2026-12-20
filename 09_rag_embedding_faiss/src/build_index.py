@@ -1,137 +1,28 @@
-import os
-
 from config import (
     CHUNK_OVERLAP,
     CHUNK_SIZE,
     CUDA_ID,
-    EMBEDDING_BATCH_SIZE,
-    EMBEDDING_MAX_LENGTH,
     EMBEDDING_MODEL_NAME,
     FAISS_INDEX_PATH,
-    INDEX_DIR,
     METADATA_PATH,
-    NORMALIZE_EMBEDDINGS,
     PASSAGE_PREFIX,
-    PHYSICAL_CUDA_ID,
     SEED,
-    USE_CUDA_VISIBLE_DEVICES,
+    create_dirs,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-import faiss
-import numpy as np
-import torch
-import torch.nn.functional as F
-from transformers import AutoModel, AutoTokenizer
 
 from device import (
     get_torch_device,
     print_device_info,
     set_seed,
 )
+from faiss_index import build_faiss_index
+from retrieval import encode_texts, load_embedding_model
 from utils import (
-    create_dirs,
     load_documents,
     print_header,
     save_json,
     split_text,
 )
-
-
-def mean_pooling(
-    model_output,
-    attention_mask,
-):
-    token_embeddings = model_output.last_hidden_state
-
-    input_mask_expanded = (
-        attention_mask
-        .unsqueeze(-1)
-        .expand(token_embeddings.size())
-        .float()
-    )
-
-    return torch.sum(
-        token_embeddings * input_mask_expanded,
-        dim=1,
-    ) / torch.clamp(
-        input_mask_expanded.sum(dim=1),
-        min=1e-9,
-    )
-
-
-def load_embedding_model(
-    device: torch.device,
-):
-    tokenizer = AutoTokenizer.from_pretrained(
-        EMBEDDING_MODEL_NAME
-    )
-
-    model = AutoModel.from_pretrained(
-        EMBEDDING_MODEL_NAME
-    )
-
-    model.to(device)
-    model.eval()
-
-    return tokenizer, model
-
-
-@torch.no_grad()
-def encode_texts(
-    texts: list[str],
-    tokenizer,
-    model,
-    device: torch.device,
-) -> np.ndarray:
-
-    embeddings = []
-
-    for start in range(
-        0,
-        len(texts),
-        EMBEDDING_BATCH_SIZE,
-    ):
-        batch_texts = texts[
-            start:start + EMBEDDING_BATCH_SIZE
-        ]
-
-        inputs = tokenizer(
-            batch_texts,
-            padding=True,
-            truncation=True,
-            max_length=EMBEDDING_MAX_LENGTH,
-            return_tensors="pt",
-        )
-
-        inputs = {
-            key: value.to(device)
-            for key, value in inputs.items()
-        }
-
-        outputs = model(**inputs)
-
-        batch_embeddings = mean_pooling(
-            outputs,
-            inputs["attention_mask"],
-        )
-
-        if NORMALIZE_EMBEDDINGS:
-            batch_embeddings = F.normalize(
-                batch_embeddings,
-                p=2,
-                dim=1,
-            )
-
-        embeddings.append(
-            batch_embeddings.cpu().numpy()
-        )
-
-    return np.vstack(embeddings).astype("float32")
 
 
 def build_chunks(
@@ -168,21 +59,6 @@ def build_chunks(
             )
 
     return texts, metadata
-
-
-def build_faiss_index(
-    embeddings: np.ndarray,
-):
-
-    embedding_dim = embeddings.shape[1]
-
-    index = faiss.IndexFlatIP(
-        embedding_dim
-    )
-
-    index.add(embeddings)
-
-    return index
 
 
 def main():
@@ -249,19 +125,7 @@ def main():
         f"{embeddings.shape}"
     )
 
-    index = build_faiss_index(
-        embeddings
-    )
-
-    INDEX_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    faiss.write_index(
-        index,
-        str(FAISS_INDEX_PATH),
-    )
+    build_faiss_index(FAISS_INDEX_PATH, embeddings)
 
     save_json(
         metadata,

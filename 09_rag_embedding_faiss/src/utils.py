@@ -2,31 +2,11 @@ import json
 from pathlib import Path
 
 from config import (
-    CHECKPOINT_DIR,
-    DATA_DIR,
     DOCUMENT_DIR,
-    INDEX_DIR,
-    MODEL_DIR,
     OUTPUT_DIR,
     SUPPORTED_EXTENSIONS,
+    create_dirs,
 )
-
-
-def create_dirs():
-    dirs = [
-        DATA_DIR,
-        DOCUMENT_DIR,
-        MODEL_DIR,
-        OUTPUT_DIR,
-        CHECKPOINT_DIR,
-        INDEX_DIR,
-    ]
-
-    for dir_path in dirs:
-        dir_path.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
 
 
 def load_text_file(
@@ -99,6 +79,8 @@ def split_text(
         if chunk:
             chunks.append(chunk)
 
+        if end >= text_length:
+            break
         start += chunk_size - chunk_overlap
 
     return chunks

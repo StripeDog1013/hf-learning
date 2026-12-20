@@ -1,36 +1,18 @@
-import os
-
 from config import (
     CUDA_ID,
     DO_SAMPLE,
-    EMBEDDING_MAX_LENGTH,
     EMBEDDING_MODEL_NAME,
-    FAISS_INDEX_PATH,
     GENERATION_MODEL_NAME,
     MAX_CONTEXT_CHARS,
     MAX_NEW_TOKENS,
-    METADATA_PATH,
-    NORMALIZE_EMBEDDINGS,
-    PHYSICAL_CUDA_ID,
-    QUERY_PREFIX,
     SEED,
     TEMPERATURE,
     TOP_K,
     TOP_P,
-    USE_CUDA_VISIBLE_DEVICES,
 )
 
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-import faiss
-import numpy as np
 import torch
-import torch.nn.functional as F
 from transformers import (
-    AutoModel,
     AutoModelForCausalLM,
     AutoTokenizer,
 )
@@ -41,51 +23,8 @@ from device import (
     print_device_info,
     set_seed,
 )
-from utils import (
-    load_json,
-    print_header,
-)
-
-
-def mean_pooling(
-    model_output,
-    attention_mask,
-):
-    token_embeddings = model_output.last_hidden_state
-
-    input_mask_expanded = (
-        attention_mask
-        .unsqueeze(-1)
-        .expand(token_embeddings.size())
-        .float()
-    )
-
-    embeddings = torch.sum(
-        token_embeddings * input_mask_expanded,
-        dim=1,
-    ) / torch.clamp(
-        input_mask_expanded.sum(dim=1),
-        min=1e-9,
-    )
-
-    return embeddings
-
-
-def load_embedding_model(
-    device: torch.device,
-):
-    tokenizer = AutoTokenizer.from_pretrained(
-        EMBEDDING_MODEL_NAME
-    )
-
-    model = AutoModel.from_pretrained(
-        EMBEDDING_MODEL_NAME
-    )
-
-    model.to(device)
-    model.eval()
-
-    return tokenizer, model
+from retrieval import load_embedding_model, load_metadata, search
+from utils import print_header
 
 
 def load_generation_model(
@@ -93,117 +32,21 @@ def load_generation_model(
 ):
     tokenizer = AutoTokenizer.from_pretrained(
         GENERATION_MODEL_NAME,
-        trust_remote_code=True,
     )
 
     model = AutoModelForCausalLM.from_pretrained(
         GENERATION_MODEL_NAME,
-        torch_dtype=(
+        dtype=(
             torch.float16
             if device.type == "cuda"
             else torch.float32
         ),
-        trust_remote_code=True,
     )
 
     model.to(device)
     model.eval()
 
     return tokenizer, model
-
-
-@torch.no_grad()
-def encode_query(
-    query: str,
-    tokenizer,
-    model,
-    device: torch.device,
-) -> np.ndarray:
-
-    query_text = QUERY_PREFIX + query
-
-    inputs = tokenizer(
-        [query_text],
-        padding=True,
-        truncation=True,
-        max_length=EMBEDDING_MAX_LENGTH,
-        return_tensors="pt",
-    )
-
-    inputs = {
-        key: value.to(device)
-        for key, value in inputs.items()
-    }
-
-    outputs = model(**inputs)
-
-    embedding = mean_pooling(
-        outputs,
-        inputs["attention_mask"],
-    )
-
-    if NORMALIZE_EMBEDDINGS:
-        embedding = F.normalize(
-            embedding,
-            p=2,
-            dim=1,
-        )
-
-    return embedding.cpu().numpy().astype(
-        "float32"
-    )
-
-
-def load_faiss_index():
-    if not FAISS_INDEX_PATH.exists():
-        raise FileNotFoundError(
-            f"FAISS index not found: "
-            f"{FAISS_INDEX_PATH}\n"
-            "Please run build_index.py first."
-        )
-
-    return faiss.read_index(
-        str(FAISS_INDEX_PATH)
-    )
-
-
-def retrieve_contexts(
-    query: str,
-    index,
-    metadata: list[dict],
-    embedding_tokenizer,
-    embedding_model,
-    device: torch.device,
-    top_k: int = TOP_K,
-) -> list[dict]:
-
-    query_embedding = encode_query(
-        query=query,
-        tokenizer=embedding_tokenizer,
-        model=embedding_model,
-        device=device,
-    )
-
-    scores, indices = index.search(
-        query_embedding,
-        top_k,
-    )
-
-    results = []
-
-    for rank, idx in enumerate(indices[0]):
-
-        if idx < 0:
-            continue
-
-        item = metadata[int(idx)].copy()
-
-        item["rank"] = rank + 1
-        item["score"] = float(scores[0][rank])
-
-        results.append(item)
-
-    return results
 
 
 def build_context_text(
@@ -330,17 +173,7 @@ def main():
         cuda_id=CUDA_ID
     )
 
-    index = load_faiss_index()
-
-    metadata = load_json(
-        METADATA_PATH
-    )
-
-    print(
-        f"\nLoaded index vectors: "
-        f"{index.ntotal}"
-    )
-
+    metadata = load_metadata()
     print(
         f"Loaded metadata: "
         f"{len(metadata)}"
@@ -382,12 +215,11 @@ def main():
         if not query:
             continue
 
-        contexts = retrieve_contexts(
+        contexts = search(
             query=query,
-            index=index,
             metadata=metadata,
-            embedding_tokenizer=embedding_tokenizer,
-            embedding_model=embedding_model,
+            tokenizer=embedding_tokenizer,
+            model=embedding_model,
             device=device,
             top_k=TOP_K,
         )
