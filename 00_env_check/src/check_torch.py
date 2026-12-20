@@ -1,37 +1,43 @@
 import torch
 
-print("=== PyTorch Check ===")
-print(f"PyTorch version : {torch.__version__}")
 
-print("\n--- CUDA ---")
-print(f"CUDA available : {torch.cuda.is_available()}")
+def main() -> None:
+    print("=== PyTorch Check ===")
+    print(f"PyTorch version : {torch.__version__}")
 
-if torch.cuda.is_available():
-    print(f"CUDA version   : {torch.version.cuda}")
-    print(f"GPU count      : {torch.cuda.device_count()}")
+    print("\n--- CUDA ---")
+    print(f"CUDA available : {torch.cuda.is_available()}")
 
-    for i in range(torch.cuda.device_count()):
-        print(f"[{i}] {torch.cuda.get_device_name(i)}")
+    if torch.cuda.is_available():
+        print(f"CUDA version   : {torch.version.cuda}")
+        print(f"GPU count      : {torch.cuda.device_count()}")
 
-        props = torch.cuda.get_device_properties(i)
-        total_vram_gb = props.total_memory / 1024**3
-        print(f"    VRAM: {total_vram_gb:.2f} GB")
+        for i in range(torch.cuda.device_count()):
+            print(f"[{i}] {torch.cuda.get_device_name(i)}")
 
-print("\n--- MPS ---")
-print(f"MPS available  : {torch.backends.mps.is_available()}")
-print(f"MPS built      : {torch.backends.mps.is_built()}")
+            props = torch.cuda.get_device_properties(i)
+            total_vram_gb = props.total_memory / 1024**3
+            print(f"    VRAM: {total_vram_gb:.2f} GB")
 
-print("\n--- Tensor Test ---")
-x = torch.randn(3, 3)
-print(x)
-print("CPU tensor OK")
+    print("\n--- MPS ---")
+    print(f"MPS available  : {torch.backends.mps.is_available()}")
+    print(f"MPS built      : {torch.backends.mps.is_built()}")
 
-if torch.cuda.is_available():
-    x_cuda = x.to("cuda")
-    print("CUDA tensor OK")
-    print(x_cuda)
+    print("\n--- Tensor Test ---")
+    x = torch.randn(3, 3)
+    print(x)
+    print("CPU tensor OK")
 
-if torch.backends.mps.is_available():
-    x_mps = x.to("mps")
-    print("MPS tensor OK")
-    print(x_mps)
+    if torch.cuda.is_available():
+        x_cuda = x.to("cuda")
+        print("CUDA tensor OK")
+        print(x_cuda)
+
+    if torch.backends.mps.is_available():
+        x_mps = x.to("mps")
+        print("MPS tensor OK")
+        print(x_mps)
+
+
+if __name__ == "__main__":
+    main()

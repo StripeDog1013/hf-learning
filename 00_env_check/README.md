@@ -1,101 +1,34 @@
-# 00_env_check
+# 00 環境チェック
 
-## 概要
+[リポジトリのセットアップ](../README.md)に従って uv を準備し、リポジトリのルートで実行します。
 
-Hugging Face学習環境の動作確認を行う。
-
-確認項目：
-
-* Python
-* PyTorch
-* CUDA
-* Transformers
-* Datasets
-* Accelerate
-
----
-
-## 目的
-
-以降の章で利用するライブラリが正常に動作することを確認する。
-
----
-
-## 実行
-
-```powershell
-python .\src\env_check.py
+```sh
+uv sync --locked
+uv run --locked python 00_env_check/src/env_check.py
 ```
 
----
+Python の実行ファイルとバージョン、PyTorch のデバイス、Transformers、Diffusers、Torchvision、Datasets、Accelerate、PEFT を確認します。モデルやデータセットは取得しません。
 
-## 確認項目
+`CPU tensor OK` が出てコマンドが正常終了すれば基本チェック完了です。利用可能な GPU があれば `CUDA tensor OK` または `MPS tensor OK` も表示されます。
 
-### Python
+## 個別に確認する
 
-```python
-import sys
-print(sys.version)
+この章のディレクトリで実行します。
+
+```sh
+uv run --locked python src/check_python.py
+uv run --locked python src/check_torch.py
+uv run --locked python src/check_transformers.py
+uv run --locked python src/check_diffusers.py
 ```
 
----
+## モデルを使って確認する
 
-### PyTorch
+初回は Hugging Face Hub から各モデルをダウンロードします。
 
-```python
-import torch
-print(torch.__version__)
+```sh
+uv run --locked python src/check_llm.py
+uv run --locked python src/check_sd.py
 ```
 
----
-
-### CUDA
-
-```python
-torch.cuda.is_available()
-```
-
----
-
-### GPU名
-
-```python
-torch.cuda.get_device_name(0)
-```
-
----
-
-### Transformers
-
-```python
-import transformers
-```
-
----
-
-### Datasets
-
-```python
-from datasets import load_dataset
-```
-
----
-
-## 完了条件
-
-以下が確認できること。
-
-```txt
-CUDA Available : True
-Transformers Import : OK
-Datasets Import : OK
-```
-
----
-
-## 学んだこと
-
-* Python環境確認
-* CUDA確認
-* Hugging Face環境確認
-* PyTorch動作確認
+`check_llm.py` は Qwen の生成結果を表示します。`check_sd.py` は Stable Diffusion の生成画像を `00_env_check/outputs/sd_test.png` に保存します。
