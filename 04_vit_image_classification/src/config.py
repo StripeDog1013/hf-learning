@@ -4,6 +4,11 @@
 ViT画像分類設定
 """
 
+import os
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+
 # ==================================================
 # Model
 # ==================================================
@@ -30,6 +35,9 @@ PHYSICAL_CUDA_ID = 0
 # CUDA_VISIBLE_DEVICES適用後、Pythonからは選んだGPUが cuda:0 に見える
 CUDA_ID = 0
 
+if USE_CUDA_VISIBLE_DEVICES:
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(PHYSICAL_CUDA_ID))
+
 # ==================================================
 # Image
 # ==================================================
@@ -40,7 +48,7 @@ IMAGE_SIZE = 224
 # Training
 # ==================================================
 
-LOCAL_IMAGE_DATA_DIR = "data/images"
+LOCAL_IMAGE_DATA_DIR = ROOT_DIR / "data" / "images"
 
 USE_LOCAL_IMAGE_FOLDER = True
 
@@ -68,9 +76,9 @@ EVAL_STEPS = 100
 # Output
 # ==================================================
 
-OUTPUT_DIR = "checkpoints"
+OUTPUT_DIR = str(ROOT_DIR / "checkpoints")
 
-LOG_DIR = "logs"
+LOG_DIR = str(ROOT_DIR / "logs")
 
 # ==================================================
 # Checkpoint

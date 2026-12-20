@@ -4,8 +4,10 @@ import torch
 
 from transformers import set_seed
 
+from config import LOG_DIR
 
-def create_directory(path: str) -> None:
+
+def create_directory(path: str | Path) -> None:
     Path(path).mkdir(
         parents=True,
         exist_ok=True,
@@ -70,7 +72,7 @@ def main():
 
     print("\n[1] create_directory()")
 
-    test_dir = "./logs/utils_test"
+    test_dir = Path(LOG_DIR) / "utils_test"
 
     create_directory(test_dir)
 

@@ -10,6 +10,7 @@ from transformers import (
 from config import (
     CUDA_ID,
     OUTPUT_DIR,
+    LOCAL_IMAGE_DATA_DIR,
 )
 
 from device import get_device, print_device_info
@@ -18,7 +19,7 @@ from device import get_device, print_device_info
 MODEL_PATH = f"{OUTPUT_DIR}/final_model"
 
 # save_dataset_images.py で保存した画像から1枚指定
-IMAGE_PATH = "data/images/validation/healthy/00089.jpg"
+IMAGE_PATH = str(LOCAL_IMAGE_DATA_DIR / "validation" / "healthy" / "00089.jpg")
 
 
 def load_model_and_processor():

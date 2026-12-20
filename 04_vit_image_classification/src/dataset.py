@@ -11,7 +11,7 @@ def load_datasets():
     if USE_LOCAL_IMAGE_FOLDER:
         dataset = load_dataset(
             "imagefolder",
-            data_dir=LOCAL_IMAGE_DATA_DIR,
+            data_dir=str(LOCAL_IMAGE_DATA_DIR),
         )
     else:
         dataset = load_dataset(

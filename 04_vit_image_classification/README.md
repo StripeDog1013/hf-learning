@@ -1,5 +1,7 @@
 # 04_vit_image_classification
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本章では Vision Transformer (ViT) を利用した画像分類を学習する。
@@ -71,7 +73,7 @@ MODEL_NAME = "google/vit-base-patch16-224"
 例：
 
 ```python
-DATASET_NAME = "beans"
+DATASET_NAME = "AI-Lab-Makerere/beans"
 ```
 
 クラス：
@@ -104,8 +106,7 @@ DATASET_NAME = "beans"
     ├─ resume_train.py
     ├─ continue_train.py
     ├─ evaluate.py
-    ├─ inference.py
-    └─ visualize_images.py
+    └─ inference.py
 ```
 
 ---
@@ -204,10 +205,29 @@ Class Probability
 
 ---
 
+## データセット保存
+
+初回はこの手順でデータを保存します。Hub から直接読み込む場合は `src/config.py` の `USE_LOCAL_IMAGE_FOLDER` を `False` にすると省略できます。
+
+```powershell
+uv run --locked python src/save_dataset_images.py
+```
+
+保存先：
+
+```txt
+data/
+└─ images/
+   ├─ train/
+   └─ validation/
+```
+
+---
+
 ## データセット確認
 
 ```powershell
-python .\src\dataset.py
+uv run --locked python src/dataset.py
 ```
 
 出力例：
@@ -220,24 +240,6 @@ Columns :
     image,
     labels
 ]
-```
-
----
-
-## データセット保存
-
-```powershell
-python .\src\save_dataset_images.py
-```
-
-保存先：
-
-```txt
-data/
-└─ beans/
-   ├─ train/
-   ├─ validation/
-   └─ test/
 ```
 
 ---
@@ -311,7 +313,9 @@ Loss
 ## Trainer学習
 
 ```python
-trainer = Trainer(
+from hf_learning.vision import VisionTrainer
+
+trainer = VisionTrainer(
     model=model,
     args=training_args,
     train_dataset=train_dataset,
@@ -323,7 +327,7 @@ trainer = Trainer(
 ## 学習実行
 
 ```powershell
-python .\src\train.py
+uv run --locked python src/train.py
 ```
 
 出力例：
@@ -342,7 +346,7 @@ epoch
 学習再開
 
 ```powershell
-python .\src\resume_train.py
+uv run --locked python src/resume_train.py
 ```
 
 内部：
@@ -360,7 +364,7 @@ trainer.train(
 既存モデルから再学習
 
 ```powershell
-python .\src\continue_train.py
+uv run --locked python src/continue_train.py
 ```
 
 入力：
@@ -380,7 +384,7 @@ checkpoints/continued_model
 ## 評価
 
 ```powershell
-python .\src\evaluate.py
+uv run --locked python src/evaluate.py
 ```
 
 出力例：
@@ -417,13 +421,13 @@ eval_accuracy: 0.94
 ## 推論
 
 ```powershell
-python .\src\inference.py
+uv run --locked python src/inference.py
 ```
 
 入力：
 
 ```txt
-bean.jpg
+data/images/validation/healthy/00089.jpg
 ```
 
 出力：
@@ -446,22 +450,6 @@ angular_leaf_spot  0.01
 ```
 
 最も高い確率が予測結果となる。
-
----
-
-## 画像可視化
-
-```powershell
-python .\src\visualize_images.py
-```
-
-確認内容：
-
-```txt
-画像
-ラベル
-クラス名
-```
 
 ---
 

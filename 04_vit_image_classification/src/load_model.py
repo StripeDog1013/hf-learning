@@ -1,19 +1,8 @@
 from transformers import ViTForImageClassification
 
 from config import MODEL_NAME
+from dataset import get_label_names
 from device import get_device
-
-
-def get_label_names(train_dataset):
-    if "labels" in train_dataset.features:
-        return train_dataset.features["labels"].names
-
-    if "label" in train_dataset.features:
-        return train_dataset.features["label"].names
-
-    raise ValueError(
-        f"Label feature not found: {train_dataset.features}"
-    )
 
 
 def build_label_mappings(train_dataset):

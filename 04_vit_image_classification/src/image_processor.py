@@ -4,11 +4,11 @@ from config import MODEL_NAME
 from dataset import get_label_column_name
 
 
-def load_image_processor():
-    print(f"Loading image processor: {MODEL_NAME}")
+def load_image_processor(model_name_or_path: str = MODEL_NAME):
+    print(f"Loading image processor: {model_name_or_path}")
 
     image_processor = AutoImageProcessor.from_pretrained(
-        MODEL_NAME,
+        model_name_or_path,
     )
 
     return image_processor

@@ -1,12 +1,9 @@
-import os
-
 from config import (
-    USE_CUDA_VISIBLE_DEVICES,
-    PHYSICAL_CUDA_ID,
+    CUDA_ID,
+    BATCH_SIZE,
+    OUTPUT_DIR,
+    SEED,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
 
 import numpy as np
 import torch
@@ -14,14 +11,6 @@ import torch
 from transformers import (
     Trainer,
     TrainingArguments,
-)
-
-from config import (
-    CUDA_ID,
-    BATCH_SIZE,
-    OUTPUT_DIR,
-    LOG_DIR,
-    SEED,
 )
 
 from device import print_device_info
@@ -38,9 +27,7 @@ from image_processor import (
 
 from load_model import load_model_for_inference
 
-
 MODEL_PATH = f"{OUTPUT_DIR}/final_model"
-# MODEL_PATH = "checkpoints/continued_model"
 
 
 def compute_metrics(eval_pred):
@@ -63,9 +50,9 @@ def compute_metrics(eval_pred):
 def build_eval_args():
     return TrainingArguments(
         output_dir=OUTPUT_DIR,
-        logging_dir=LOG_DIR,
         per_device_eval_batch_size=BATCH_SIZE,
         fp16=torch.cuda.is_available(),
+        dataloader_pin_memory=torch.cuda.is_available(),
         report_to="none",
         seed=SEED,
     )
@@ -83,10 +70,7 @@ def main():
         "Validation Dataset",
     )
 
-    # image_processor = load_image_processor()
-    from transformers import AutoImageProcessor
-
-    image_processor = AutoImageProcessor.from_pretrained(MODEL_PATH)
+    image_processor = load_image_processor(MODEL_PATH)
 
     valid_dataset = transform_dataset(
         valid_dataset,
