@@ -4,7 +4,8 @@
 
 # =========================
 
-**pycache**/
+__pycache__/
+.ruff_cache/
 *.py[cod]
 *$py.class
 
@@ -42,6 +43,7 @@ wheels/
 
 venv/
 .venv/
+.env
 env/
 ENV/
 
