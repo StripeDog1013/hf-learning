@@ -2,6 +2,8 @@ from pathlib import Path
 
 import torch
 
+from config import OUTPUT_DIR
+
 
 def create_directory(path: str | Path) -> None:
     Path(path).mkdir(
@@ -62,7 +64,7 @@ def print_generation_settings(
 def main():
     print("=== utils.py Test ===")
 
-    create_directory("outputs/utils_test")
+    create_directory(OUTPUT_DIR / "utils_test")
     print("Directory Test: OK")
 
     generator = create_generator(

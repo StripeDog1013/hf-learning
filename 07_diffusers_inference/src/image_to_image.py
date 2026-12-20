@@ -1,17 +1,4 @@
-import os
-
-from config import (
-    USE_CUDA_VISIBLE_DEVICES,
-    PHYSICAL_CUDA_ID,
-)
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
-
 from pathlib import Path
-
-from PIL import Image
-from diffusers import StableDiffusionImg2ImgPipeline
 
 from config import (
     MODEL_NAME,
@@ -24,7 +11,11 @@ from config import (
     HEIGHT,
     SEED,
     OUTPUT_DIR,
+    OUTPUT_FILE as TEXT_TO_IMAGE_FILE,
 )
+
+from PIL import Image
+from diffusers import StableDiffusionImg2ImgPipeline
 
 from device import (
     get_device,
@@ -38,8 +29,7 @@ from utils import (
     print_generation_settings,
 )
 
-
-INPUT_IMAGE_PATH = "outputs/generated.png"
+INPUT_IMAGE_PATH = OUTPUT_DIR / TEXT_TO_IMAGE_FILE
 
 OUTPUT_FILE = "image_to_image.png"
 
@@ -47,7 +37,7 @@ STRENGTH = 0.6
 
 
 def load_image(
-    image_path: str,
+    image_path: Path,
     width: int,
     height: int,
 ):

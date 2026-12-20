@@ -1,19 +1,3 @@
-import os
-
-from config import (
-    USE_CUDA_VISIBLE_DEVICES,
-    PHYSICAL_CUDA_ID,
-)
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
-
-from diffusers import (
-    EulerAncestralDiscreteScheduler,
-    EulerDiscreteScheduler,
-    DPMSolverMultistepScheduler,
-)
-
 from config import (
     CUDA_ID,
     PROMPT,
@@ -24,6 +8,12 @@ from config import (
     HEIGHT,
     SEED,
     OUTPUT_DIR,
+)
+
+from diffusers import (
+    EulerAncestralDiscreteScheduler,
+    EulerDiscreteScheduler,
+    DPMSolverMultistepScheduler,
 )
 
 from device import (
@@ -38,7 +28,6 @@ from utils import (
     save_image,
     print_generation_settings,
 )
-
 
 SCHEDULERS = {
     "euler": EulerDiscreteScheduler,

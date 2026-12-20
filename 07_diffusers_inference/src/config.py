@@ -1,4 +1,7 @@
+import os
 from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 # ==================================================
@@ -7,12 +10,12 @@ from pathlib import Path
 
 # MODEL_NAME = "stabilityai/sd-turbo"
 # 通常のStable Diffusion v1.5を使う場合はこちら
-MODEL_NAME = "runwayml/stable-diffusion-v1-5"
+MODEL_NAME = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 
-param_dict = {
-    "stabilityai/sd-turbo":[4, 0.0],
-    "runwayml/stable-diffusion-v1-5":[50, 7.5]
-    }
+GENERATION_DEFAULTS = {
+    "stabilityai/sd-turbo": (4, 0.0),
+    "stable-diffusion-v1-5/stable-diffusion-v1-5": (50, 7.5),
+}
 
 # ==================================================
 # Device
@@ -23,6 +26,9 @@ CUDA_ID = 0
 USE_CUDA_VISIBLE_DEVICES = True
 
 PHYSICAL_CUDA_ID = 0
+
+if USE_CUDA_VISIBLE_DEVICES:
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(PHYSICAL_CUDA_ID))
 
 
 # ==================================================
@@ -38,7 +44,7 @@ NEGATIVE_PROMPT = (
     "low quality, blurry, distorted"
 )
 
-NUM_INFERENCE_STEPS, GUIDANCE_SCALE = param_dict[MODEL_NAME]
+NUM_INFERENCE_STEPS, GUIDANCE_SCALE = GENERATION_DEFAULTS[MODEL_NAME]
 
 WIDTH = 512
 
@@ -51,6 +57,6 @@ SEED = 42
 # Output
 # ==================================================
 
-OUTPUT_DIR = Path("outputs")
+OUTPUT_DIR = ROOT_DIR / "outputs"
 
 OUTPUT_FILE = "generated.png"

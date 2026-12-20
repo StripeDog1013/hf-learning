@@ -1,5 +1,7 @@
 # 07_diffusers_inference
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本章では Hugging Face Diffusers を利用した画像生成を学習する。
@@ -105,7 +107,7 @@ GUIDANCE_SCALE = 0.0
 ### Stable Diffusion v1.5
 
 ```python
-MODEL_NAME = "runwayml/stable-diffusion-v1-5"
+MODEL_NAME = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 ```
 
 特徴：
@@ -162,7 +164,7 @@ pipe = StableDiffusionPipeline.from_pretrained(
 実行：
 
 ```powershell
-python .\src\text_to_image.py
+uv run --locked python src/text_to_image.py
 ```
 
 入力：
@@ -177,6 +179,16 @@ PROMPT = (
 
 ```txt
 outputs/generated.png
+```
+
+---
+
+## Image-to-Image
+
+`text_to_image.py` で保存した `outputs/generated.png` を入力に使います。
+
+```sh
+uv run --locked python src/image_to_image.py
 ```
 
 ---
@@ -241,7 +253,7 @@ Scheduler はノイズ除去アルゴリズムである。
 実行：
 
 ```powershell
-python .\src\scheduler_compare.py
+uv run --locked python src/scheduler_compare.py
 ```
 
 出力：
@@ -299,7 +311,7 @@ DPM Solver
 実行：
 
 ```powershell
-python .\src\benchmark.py
+uv run --locked python src/benchmark.py
 ```
 
 出力例：

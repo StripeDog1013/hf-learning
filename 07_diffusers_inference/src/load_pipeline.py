@@ -1,16 +1,7 @@
-import os
-
-from config import (
-    USE_CUDA_VISIBLE_DEVICES,
-    PHYSICAL_CUDA_ID,
-)
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
+from config import MODEL_NAME, CUDA_ID
 
 from diffusers import StableDiffusionPipeline
 
-from config import MODEL_NAME, CUDA_ID
 from device import get_device, get_torch_dtype
 
 
