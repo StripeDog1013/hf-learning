@@ -1,5 +1,5 @@
-import os
 import subprocess
+import sys
 from pathlib import Path
 
 from config import (
@@ -10,25 +10,19 @@ from config import (
     TRAIN_HEIGHT,
     IMAGE_DIR,
     LEARNING_RATE,
+    LORA_RANK,
     NUM_EPOCHS,
     PHYSICAL_CUDA_ID,
     SEED,
     TRAIN_BATCH_SIZE,
-    USE_CUDA_VISIBLE_DEVICES,
     create_dirs,
 )
+import torch
+
+from dataset_utils import list_image_files
 from utils import print_header, save_training_log
 
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-
-
-# 公式Diffusersスクリプトを配置する想定
+# 同梱した Diffusers の学習スクリプトを利用する。
 # https://github.com/huggingface/diffusers/blob/main/examples/dreambooth/train_dreambooth_lora_flux.py
 TRAIN_SCRIPT_PATH = (
     Path(__file__).resolve().parent
@@ -41,35 +35,24 @@ INSTANCE_PROMPT = (
     "a daifuku_cat wearing a wizard hat, blue eyes, cream white fur, gray tabby markings on face, striped tail, realistic, highly detailed, soft lighting,"
 )
 
-MIXED_PRECISION = "bf16"
+MIXED_PRECISION = (
+    "bf16" if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else "no"
+)
 RESOLUTION = TRAIN_HEIGHT
 MAX_TRAIN_STEPS = None
 
 
 def check_files():
 
-    if not TRAIN_SCRIPT_PATH.exists():
-        raise FileNotFoundError(
-            f"Training script not found:\n"
-            f"{TRAIN_SCRIPT_PATH}\n\n"
-            "Please download train_dreambooth_lora_flux.py "
-            "from the Diffusers examples/dreambooth directory "
-            "and place it in this src folder."
-        )
+    if not TRAIN_SCRIPT_PATH.is_file():
+        raise FileNotFoundError(f"Training script not found: {TRAIN_SCRIPT_PATH}")
 
     if not IMAGE_DIR.exists():
         raise FileNotFoundError(
             f"Image directory not found: {IMAGE_DIR}"
         )
 
-    image_files = [
-        path
-        for path in IMAGE_DIR.iterdir()
-        if path.suffix.lower()
-        in [".jpg", ".jpeg", ".JPG", ".png", ".webp"]
-    ]
-
-    if len(image_files) == 0:
+    if not list_image_files():
         raise RuntimeError(
             f"No training images found in {IMAGE_DIR}"
         )
@@ -78,8 +61,9 @@ def check_files():
 def build_command():
 
     command = [
-        "accelerate",
-        "launch",
+        sys.executable,
+        "-m",
+        "accelerate.commands.launch",
         str(TRAIN_SCRIPT_PATH),
 
         "--pretrained_model_name_or_path",
@@ -116,7 +100,7 @@ def build_command():
         str(SEED),
 
         "--rank",
-        "16",
+        str(LORA_RANK),
     ]
 
     if MAX_TRAIN_STEPS is not None:

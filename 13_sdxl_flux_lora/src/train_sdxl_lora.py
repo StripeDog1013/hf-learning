@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 from config import (
@@ -11,23 +10,16 @@ from config import (
     LORA_ALPHA,
     LORA_DROPOUT,
     LORA_RANK,
+    LORA_WEIGHT_NAME,
     MAX_GRAD_NORM,
     NUM_EPOCHS,
-    PHYSICAL_CUDA_ID,
     SAVE_STEPS,
     SDXL_BASE_MODEL_NAME,
     SDXL_LORA_DIR,
     SEED,
     TRAIN_BATCH_SIZE,
-    USE_CUDA_VISIBLE_DEVICES,
-    
     create_dirs,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
-
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 import torch
 import torch.nn.functional as F
@@ -204,16 +196,17 @@ def train_one_epoch(
     noise_scheduler,
     optimizer,
     device,
+    global_step: int = 0,
 ):
     pipe.unet.train()
 
     total_loss = 0.0
-    
+
     progress_bar = tqdm(
         dataloader,
         desc=f"Epoch {epoch + 1}",
     )
-    
+
     optimizer.zero_grad()
 
     for step, batch in enumerate(progress_bar):
@@ -279,40 +272,33 @@ def train_one_epoch(
             reduction="mean",
         )
 
-        if torch.isnan(loss):
+        if not torch.isfinite(loss):
             raise RuntimeError(
-                "Loss became NaN. "
+                "Loss is not finite. "
                 "Try lowering LEARNING_RATE or using smaller image size."
             )
 
-        loss = loss / GRADIENT_ACCUMULATION_STEPS
-        loss.backward()
+        # エポック末尾の端数も実際のバッチ数で平均して更新する。
+        group_start = step - step % GRADIENT_ACCUMULATION_STEPS
+        group_size = min(GRADIENT_ACCUMULATION_STEPS, len(dataloader) - group_start)
+        (loss / group_size).backward()
 
-        if step % GRADIENT_ACCUMULATION_STEPS == 0:
+        if step + 1 == group_start + group_size:
             torch.nn.utils.clip_grad_norm_(
                 get_trainable_params(pipe.unet),
                 MAX_GRAD_NORM,
             )
-
             optimizer.step()
             optimizer.zero_grad()
+            global_step += 1
+            if SAVE_STEPS > 0 and global_step % SAVE_STEPS == 0:
+                save_lora_weights(pipe, SDXL_LORA_DIR / f"step_{global_step}")
 
-        total_loss += loss.item() * GRADIENT_ACCUMULATION_STEPS
+        loss_value = loss.item()
+        total_loss += loss_value
+        progress_bar.set_postfix({"loss": f"{loss_value:.6f}"})
 
-        progress_bar.set_postfix(
-            {
-                "loss": f"{loss.item() * GRADIENT_ACCUMULATION_STEPS:.6f}"
-            }
-        )
-        
-        # if step % 10 == 0:
-        #     print(
-        #         f"epoch={epoch} "
-        #         f"step={step} "
-        #         f"loss={loss.item() * GRADIENT_ACCUMULATION_STEPS:.6f}"
-        #     )
-
-    return total_loss / len(dataloader)
+    return total_loss / len(dataloader), global_step
 
 
 def save_lora_weights(pipe, output_dir: Path):
@@ -327,6 +313,7 @@ def save_lora_weights(pipe, output_dir: Path):
 
     StableDiffusionXLPipeline.save_lora_weights(
         save_directory=output_dir,
+        weight_name=LORA_WEIGHT_NAME,
         unet_lora_layers=unet_lora_state_dict,
     )
 
@@ -377,12 +364,13 @@ def main():
     global_step = 0
 
     for epoch in range(NUM_EPOCHS):
-        avg_loss = train_one_epoch(
+        avg_loss, global_step = train_one_epoch(
             epoch=epoch,
             dataloader=dataloader,
             pipe=pipe,
             noise_scheduler=noise_scheduler,
             optimizer=optimizer,
+            global_step=global_step,
             device=device,
         )
 
@@ -398,14 +386,6 @@ def main():
             f"avg_loss={avg_loss:.6f}"
         )
 
-        global_step += len(dataloader)
-
-        if SAVE_STEPS > 0 and global_step % SAVE_STEPS == 0:
-            save_lora_weights(
-                pipe=pipe,
-                output_dir=SDXL_LORA_DIR / f"step_{global_step}",
-            )
-
     save_lora_weights(
         pipe=pipe,
         output_dir=SDXL_LORA_DIR,
@@ -419,6 +399,7 @@ def main():
             "train_json": str(train_json),
             "num_items": len(dataset),
             "epochs": NUM_EPOCHS,
+            "optimizer_steps": global_step,
             "batch_size": TRAIN_BATCH_SIZE,
             "gradient_accumulation_steps": GRADIENT_ACCUMULATION_STEPS,
             "learning_rate": LEARNING_RATE,

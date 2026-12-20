@@ -1,29 +1,17 @@
-import os
-
 from config import (
+    CUDA_ID,
     FLUX_BASE_MODEL_NAME,
     GUIDANCE_SCALE,
     GEN_HEIGHT,
     GEN_WIDTH,
-    NEGATIVE_PROMPT,
     NUM_INFERENCE_STEPS,
     OUTPUT_DIR,
-    PHYSICAL_CUDA_ID,
     PROMPT,
     SEED,
-    USE_CUDA_VISIBLE_DEVICES,
     create_dirs,
 )
 
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-
-import torch
-from diffusers import FluxPipeline
+from pipeline_utils import generate_flux_image, load_flux_pipeline
 
 from device import (
     clear_cuda_cache,
@@ -40,51 +28,6 @@ from utils import (
 )
 
 
-def load_pipeline(
-    device: torch.device,
-):
-    dtype = (
-        torch.bfloat16
-        if device.type == "cuda"
-        else torch.float32
-    )
-
-    pipe = FluxPipeline.from_pretrained(
-        FLUX_BASE_MODEL_NAME,
-        torch_dtype=dtype,
-    )
-
-    if device.type == "cuda":
-        pipe.enable_model_cpu_offload()
-        pipe.vae.enable_slicing()
-        pipe.vae.enable_tiling()
-    else:
-        pipe.to(device)
-
-    return pipe
-
-
-def generate_image(
-    pipe,
-    device: torch.device,
-):
-    generator = torch.Generator(
-        device="cpu"
-    ).manual_seed(SEED)
-
-    # FLUX.1-dev は negative_prompt を基本的に使わない
-    image = pipe(
-        prompt=PROMPT,
-        height=GEN_HEIGHT,
-        width=GEN_WIDTH,
-        num_inference_steps=NUM_INFERENCE_STEPS,
-        guidance_scale=GUIDANCE_SCALE,
-        generator=generator,
-    ).images[0]
-
-    return image
-
-
 def main():
 
     print_header("FLUX Base Inference")
@@ -93,24 +36,18 @@ def main():
     set_seed(SEED)
 
     device = get_torch_device(
-        cuda_id=0
+        cuda_id=CUDA_ID
     )
 
     print_device_info(
-        cuda_id=0
+        cuda_id=CUDA_ID
     )
 
     print_header("Prompt")
     print(PROMPT)
 
-    pipe = load_pipeline(
-        device=device
-    )
-
-    image = generate_image(
-        pipe=pipe,
-        device=device,
-    )
+    pipe = load_flux_pipeline(device)
+    image = generate_flux_image(pipe)
 
     timestamp = get_timestamp()
 
@@ -134,7 +71,6 @@ def main():
             "script": "flux_inference.py",
             "model": FLUX_BASE_MODEL_NAME,
             "prompt": PROMPT,
-            "negative_prompt": NEGATIVE_PROMPT,
             "height": GEN_HEIGHT,
             "width": GEN_WIDTH,
             "num_inference_steps": NUM_INFERENCE_STEPS,

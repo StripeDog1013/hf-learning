@@ -1,5 +1,3 @@
-import os
-
 from config import (
     SDXL_BASE_MODEL_NAME,
     CUDA_ID,
@@ -9,23 +7,12 @@ from config import (
     NEGATIVE_PROMPT,
     NUM_INFERENCE_STEPS,
     OUTPUT_DIR,
-    PHYSICAL_CUDA_ID,
     PROMPT,
     SEED,
-    USE_CUDA_VISIBLE_DEVICES,
-    
     create_dirs,
 )
 
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-
-from pipeline_utils import load_sdxl_base_pipeline
-import torch
+from pipeline_utils import generate_sdxl_image, load_sdxl_base_pipeline
 
 from device import (
     clear_cuda_cache,
@@ -41,27 +28,6 @@ from utils import (
     save_text,
     set_seed,
 )
-
-def generate_image(
-    pipe,
-    device: torch.device,
-):
-
-    generator = torch.Generator(
-        device=device
-    ).manual_seed(SEED)
-
-    image = pipe(
-        prompt=PROMPT,
-        negative_prompt=NEGATIVE_PROMPT,
-        height=GEN_HEIGHT,
-        width=GEN_WIDTH,
-        num_inference_steps=NUM_INFERENCE_STEPS,
-        guidance_scale=GUIDANCE_SCALE,
-        generator=generator,
-    ).images[0]
-
-    return image
 
 
 def main():
@@ -88,10 +54,7 @@ def main():
 
     pipe = load_sdxl_base_pipeline(device)
 
-    image = generate_image(
-        pipe,
-        device,
-    )
+    image = generate_sdxl_image(pipe, device)
 
     timestamp = get_timestamp()
 

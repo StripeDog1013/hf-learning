@@ -14,23 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# /// script
-# dependencies = [
-#     "diffusers @ git+https://github.com/huggingface/diffusers.git",
-#     "torch>=2.0.0",
-#     "accelerate>=0.31.0",
-#     "transformers>=4.41.2",
-#     "ftfy",
-#     "tensorboard",
-#     "Jinja2",
-#     "peft>=0.11.1",
-#     "sentencepiece",
-#     "torchvision",
-#     "datasets",
-#     "bitsandbytes",
-#     "prodigyopt",
-# ]
-# ///
+# Dependencies for this example are locked in the repository root (pyproject.toml, uv.lock).
 
 import argparse
 import copy
@@ -803,7 +787,12 @@ class DreamBoothDataset(Dataset):
             if not self.instance_data_root.exists():
                 raise ValueError("Instance images root doesn't exists.")
 
-            instance_images = [Image.open(path) for path in list(Path(instance_data_root).iterdir())]
+            # Match the wrapper's image filter so .DS_Store and other files are skipped.
+            from dataset_utils import list_image_files
+
+            instance_images = [Image.open(path) for path in list_image_files(self.instance_data_root)]
+            if not instance_images:
+                raise ValueError(f"No training images found in {self.instance_data_root}")
             self.custom_instance_prompts = None
 
         self.instance_images = []

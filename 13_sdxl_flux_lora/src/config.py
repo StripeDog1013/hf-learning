@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 
@@ -26,12 +27,15 @@ FLUX_LORA_DIR = CHECKPOINT_DIR / "flux_lora"
 
 # RTX4070Ti   : 0
 # RTX4000 Ada : 1
-PHYSICAL_CUDA_ID = 1
+PHYSICAL_CUDA_ID = 0
 
 USE_CUDA_VISIBLE_DEVICES = True
 
 # CUDA_VISIBLE_DEVICES使用時は基本的に cuda:0
 CUDA_ID = 0
+
+if USE_CUDA_VISIBLE_DEVICES:
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(PHYSICAL_CUDA_ID))
 
 
 # ============================================================
@@ -80,18 +84,17 @@ LORA_DROPOUT = 0.0
 
 LEARNING_RATE = 1e-4
 TRAIN_BATCH_SIZE = 1
-GRADIENT_ACCUMULATION_STEPS = 8 #4
-NUM_EPOCHS = 3 #5
-
-MIXED_PRECISION = "fp32" # fp16だとlossがnanになる
+GRADIENT_ACCUMULATION_STEPS = 8
+NUM_EPOCHS = 3
 
 MAX_GRAD_NORM = 1.0
 
 SAVE_STEPS = 100
-LOG_STEPS = 10
 
 LORA_WEIGHT_NAME = "pytorch_lora_weights.safetensors"
 LORA_SCALE = 0.8
+FLUX_LORA_SCALE = 1.0
+MERGE_LORA_SCALE = 1.0
 
 MERGED_MODEL_DIR = MODEL_DIR / "merged_sdxl_lora"
 
@@ -102,7 +105,6 @@ MERGED_MODEL_DIR = MODEL_DIR / "merged_sdxl_lora"
 IMAGE_EXTENSIONS = (
     ".jpg",
     ".jpeg",
-    ".JPG",
     ".png",
     ".webp",
 )

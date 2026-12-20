@@ -1,24 +1,14 @@
-import os
-
 from config import (
     CUDA_ID,
-    MODEL_DIR,
-    PHYSICAL_CUDA_ID,
+    MERGED_MODEL_DIR,
+    LORA_WEIGHT_NAME,
+    MERGE_LORA_SCALE,
     SDXL_BASE_MODEL_NAME,
     SDXL_LORA_DIR,
-    USE_CUDA_VISIBLE_DEVICES,
     create_dirs,
 )
 
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(
-        PHYSICAL_CUDA_ID
-    )
-
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-
-import torch
-from diffusers import StableDiffusionXLPipeline
+from pipeline_utils import load_sdxl_lora_pipeline
 
 from device import (
     clear_cuda_cache,
@@ -29,53 +19,6 @@ from utils import (
     print_header,
     save_json,
 )
-
-
-LORA_WEIGHT_NAME = "pytorch_lora_weights.safetensors"
-LORA_SCALE = 1.0
-
-MERGED_MODEL_DIR = MODEL_DIR / "merged_sdxl_lora"
-
-
-def load_pipeline(
-    device: torch.device,
-):
-    dtype = (
-        torch.float16
-        if device.type == "cuda"
-        else torch.float32
-    )
-
-    pipe = StableDiffusionXLPipeline.from_pretrained(
-        SDXL_BASE_MODEL_NAME,
-        torch_dtype=dtype,
-        variant=(
-            "fp16"
-            if device.type == "cuda"
-            else None
-        ),
-        use_safetensors=True,
-    )
-
-    pipe.to(device)
-
-    pipe.load_lora_weights(
-        SDXL_LORA_DIR,
-        weight_name=LORA_WEIGHT_NAME,
-    )
-
-    pipe.fuse_lora(
-        lora_scale=LORA_SCALE,
-    )
-
-    pipe.unload_lora_weights()
-
-    pipe.text_encoder.to(device)
-    pipe.text_encoder_2.to(device)
-    pipe.unet.to(device)
-    pipe.vae.to(device)
-
-    return pipe
 
 
 def main():
@@ -105,11 +48,10 @@ def main():
 
     print_header("LoRA")
     print(lora_path)
-    print(f"Scale: {LORA_SCALE}")
+    print(f"Scale: {MERGE_LORA_SCALE}")
 
-    pipe = load_pipeline(
-        device=device
-    )
+    pipe = load_sdxl_lora_pipeline(device, lora_scale=MERGE_LORA_SCALE)
+    pipe.unload_lora_weights()
 
     MERGED_MODEL_DIR.mkdir(
         parents=True,
@@ -127,7 +69,7 @@ def main():
             "base_model": SDXL_BASE_MODEL_NAME,
             "lora_dir": str(SDXL_LORA_DIR),
             "lora_weight": LORA_WEIGHT_NAME,
-            "lora_scale": LORA_SCALE,
+            "lora_scale": MERGE_LORA_SCALE,
             "merged_model_dir": str(MERGED_MODEL_DIR),
         },
         MERGED_MODEL_DIR / "merge_log.json",
