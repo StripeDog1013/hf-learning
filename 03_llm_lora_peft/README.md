@@ -1,5 +1,7 @@
 # 03_llm_lora_peft
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本章では PEFT (Parameter-Efficient Fine-Tuning) を利用した LoRA 学習を行う。
@@ -146,14 +148,16 @@ datasets
     ├─ config.py
     ├─ device.py
     ├─ dataset.py
-    ├─ tokenizer.py
+    ├─ tokenizer_utils.py
     ├─ load_model.py
     ├─ utils.py
-    ├─ train.py
-    ├─ resume_train.py
-    ├─ continue_train.py
-    ├─ evaluate.py
-    └─ inference.py
+    ├─ lora_config.py
+    ├─ train_lora.py
+    ├─ resume_train_lora.py
+    ├─ evaluate_lora.py
+    ├─ inference_lora.py
+    ├─ merge_lora.py
+    └─ inference_merged.py
 ```
 
 ---
@@ -163,17 +167,26 @@ datasets
 例：
 
 ```python
-MODEL_NAME = "microsoft/Phi-3-mini-4k-instruct"
+MODEL_NAME = "Qwen/Qwen2.5-0.5B-Instruct"
 ```
 
 ---
 
 ## 使用データセット
 
-例：
+この章の `data/train.jsonl` と `data/valid.jsonl` を UTF-8 で用意します。
+1 行に 1 件ずつ、質問を `instruction`、回答を `response` に入れます。検証用には学習とは別の例を使います。
 
-```python
-DATASET_NAME = "Abirate/english_quotes"
+`data/train.jsonl`
+
+```json
+{"instruction":"日本の首都はどこですか？","response":"東京です。"}
+```
+
+`data/valid.jsonl`
+
+```json
+{"instruction":"フランスの首都はどこですか？","response":"パリです。"}
 ```
 
 ---
@@ -316,7 +329,7 @@ trainer = Trainer(
 ## 学習実行
 
 ```powershell
-python .\src\train.py
+uv run --locked python src/train_lora.py
 ```
 
 ---
@@ -334,21 +347,12 @@ adapter_config.json
 
 ## Resume Training
 
+`checkpoints/checkpoint-*` がある場合に、直近のチェックポイントから学習を再開します。
+
 学習再開
 
 ```powershell
-python .\src\resume_train.py
-```
-
----
-
-## Continue Training
-
-既存LoRAを読み込み、
-追加学習を行う。
-
-```powershell
-python .\src\continue_train.py
+uv run --locked python src/resume_train_lora.py
 ```
 
 ---
@@ -365,7 +369,7 @@ model.save_pretrained(
 
 ```txt
 checkpoints/
-└─ final_model/
+└─ final_lora/
     ├─ adapter_config.json
     ├─ adapter_model.safetensors
     └─ README.md
@@ -389,7 +393,7 @@ model = PeftModel.from_pretrained(
 ## 推論
 
 ```powershell
-python .\src\inference.py
+uv run --locked python src/inference_lora.py
 ```
 
 内部：
@@ -404,10 +408,19 @@ LoRA Adapter
 
 ---
 
+## マージしたモデルで推論
+
+```sh
+uv run --locked python src/merge_lora.py
+uv run --locked python src/inference_merged.py
+```
+
+---
+
 ## 評価
 
 ```powershell
-python .\src\evaluate.py
+uv run --locked python src/evaluate_lora.py
 ```
 
 出力例：
@@ -482,7 +495,6 @@ RAG向けモデル
 * Parameter-Efficient Learning
 * Checkpoint
 * Resume Training
-* Continue Training
 * LoRA Inference
 
 ---

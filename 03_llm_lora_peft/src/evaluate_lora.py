@@ -15,7 +15,6 @@ from config import (
     CUDA_ID,
     MODEL_NAME,
     OUTPUT_DIR,
-    LOG_DIR,
     BATCH_SIZE,
     TRUST_REMOTE_CODE,
     SEED,
@@ -67,9 +66,9 @@ def load_lora_model():
 def build_eval_args() -> TrainingArguments:
     return TrainingArguments(
         output_dir=OUTPUT_DIR,
-        logging_dir=LOG_DIR,
         per_device_eval_batch_size=BATCH_SIZE,
         fp16=torch.cuda.is_available(),
+        dataloader_pin_memory=torch.cuda.is_available(),
         report_to="none",
         seed=SEED,
     )

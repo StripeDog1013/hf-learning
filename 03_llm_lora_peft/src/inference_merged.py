@@ -1,47 +1,28 @@
-from transformers import (
-    AutoTokenizer,
-    AutoModelForCausalLM,
-)
-
 import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from config import CUDA_ID, OUTPUT_DIR
+from device import get_device
+from inference_lora import build_prompt
+
+MODEL_PATH = f"{OUTPUT_DIR}/merged_model"
 
 
-MODEL_PATH = "./checkpoints/merged_model"
+def main() -> None:
+    device = get_device(cuda_id=CUDA_ID)
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
+    model = AutoModelForCausalLM.from_pretrained(
+        MODEL_PATH, dtype=torch.float32
+    ).to(device)
+    model.eval()
 
-tokenizer = AutoTokenizer.from_pretrained(
-    MODEL_PATH,
-)
+    prompt = build_prompt("猫とは？")
+    inputs = tokenizer(prompt, return_tensors="pt").to(device)
+    with torch.no_grad():
+        outputs = model.generate(**inputs, max_new_tokens=64, do_sample=False)
 
-model = AutoModelForCausalLM.from_pretrained(
-    MODEL_PATH,
-    dtype=torch.float32,
-)
+    print(tokenizer.decode(outputs[0], skip_special_tokens=True))
 
-model.eval()
 
-prompt = """
-### Instruction:
-猫とは？
-
-### Response:
-"""
-
-inputs = tokenizer(
-    prompt,
-    return_tensors="pt",
-)
-
-with torch.no_grad():
-
-    outputs = model.generate(
-        **inputs,
-        max_new_tokens=64,
-        do_sample=False,
-    )
-
-response = tokenizer.decode(
-    outputs[0],
-    skip_special_tokens=True,
-)
-
-print(response)
+if __name__ == "__main__":
+    main()
