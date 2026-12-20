@@ -1,12 +1,22 @@
-import os
-
 from config import (
-    USE_CUDA_VISIBLE_DEVICES,
-    PHYSICAL_CUDA_ID,
+    MODEL_NAME,
+    CUDA_ID,
+    DATA_DIR,
+    IMAGE_SIZE,
+    NUM_EPOCHS,
+    BATCH_SIZE,
+    LEARNING_RATE,
+    WEIGHT_DECAY,
+    GRADIENT_ACCUMULATION_STEPS,
+    MAX_GRAD_NORM,
+    LORA_RANK,
+    LORA_ALPHA,
+    LORA_DROPOUT,
+    LORA_OUTPUT_DIR,
+    LORA_WEIGHT_NAME,
+    LOG_DIR,
+    SEED,
 )
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
 
 import torch
 import torch.nn.functional as F
@@ -17,24 +27,7 @@ from peft import get_peft_model_state_dict
 from diffusers import StableDiffusionPipeline
 from tqdm import tqdm
 
-from config import (
-    MODEL_NAME,
-    DATA_DIR,
-    IMAGE_SIZE,
-    NUM_EPOCHS,
-    BATCH_SIZE,
-    LEARNING_RATE,
-    GRADIENT_ACCUMULATION_STEPS,
-    MAX_GRAD_NORM,
-    LORA_RANK,
-    LORA_ALPHA,
-    LORA_OUTPUT_DIR,
-    LOG_DIR,
-    SEED,
-)
-
 from device import (
-    get_device,
     print_device_info,
 )
 
@@ -68,10 +61,25 @@ def collate_fn(batch):
     }
 
 
-def add_lora_to_unet(unet):
+def add_lora_to_unet(unet, *, resume: bool = False):
+    if resume:
+        if not LORA_OUTPUT_DIR.is_dir():
+            raise FileNotFoundError(f"LoRA directory not found: {LORA_OUTPUT_DIR}")
+
+        # 保存済みのアダプター自体を学習する。ベースモデルには結合しない。
+        unet.load_lora_adapter(
+            LORA_OUTPUT_DIR,
+            weight_name=LORA_WEIGHT_NAME,
+            prefix="unet",
+            adapter_name="default",
+            local_files_only=True,
+        )
+        return unet
+
     lora_config = LoraConfig(
         r=LORA_RANK,
         lora_alpha=LORA_ALPHA,
+        lora_dropout=LORA_DROPOUT,
         init_lora_weights="gaussian",
         target_modules=[
             "to_q",
@@ -84,6 +92,7 @@ def add_lora_to_unet(unet):
     unet.add_adapter(lora_config)
 
     return unet
+
 
 def get_lora_parameters(unet):
     params = []
@@ -195,9 +204,10 @@ def train_one_epoch(
             reduction="mean",
         )
 
-        loss = loss / GRADIENT_ACCUMULATION_STEPS
-
-        loss.backward()
+        # 最後のグループはバッチ数が少ない場合がある。
+        group_start = step - step % GRADIENT_ACCUMULATION_STEPS
+        group_size = min(GRADIENT_ACCUMULATION_STEPS, len(dataloader) - group_start)
+        (loss / group_size).backward()
 
         if (
             (step + 1) % GRADIENT_ACCUMULATION_STEPS == 0
@@ -211,13 +221,9 @@ def train_one_epoch(
             optimizer.step()
             optimizer.zero_grad()
 
-        total_loss += loss.item() * GRADIENT_ACCUMULATION_STEPS
-
-        progress_bar.set_postfix(
-            {
-                "loss": f"{loss.item() * GRADIENT_ACCUMULATION_STEPS:.6f}"
-            }
-        )
+        loss_value = loss.item()
+        total_loss += loss_value
+        progress_bar.set_postfix({"loss": f"{loss_value:.6f}"})
 
     avg_loss = total_loss / len(dataloader)
 
@@ -233,16 +239,17 @@ def save_lora_weights(unet):
 
     StableDiffusionPipeline.save_lora_weights(
         save_directory=LORA_OUTPUT_DIR,
+        weight_name=LORA_WEIGHT_NAME,
         unet_lora_layers=unet_lora_state_dict,
     )
 
     print(f"\nLoRA saved to: {LORA_OUTPUT_DIR}")
 
 
-def main():
+def main(*, resume: bool = False) -> None:
     initialize_seed(SEED)
 
-    print_device_info()
+    print_device_info(cuda_id=CUDA_ID)
 
     print_train_settings(
         model_name=MODEL_NAME,
@@ -256,9 +263,6 @@ def main():
     )
 
     create_directory(LOG_DIR)
-    create_directory(LORA_OUTPUT_DIR)
-
-    device = get_device()
 
     dataset = load_dataset()
 
@@ -270,10 +274,9 @@ def main():
     )
 
     components = prepare_train_components()
+    device = components["device"]
 
-    unet = components["unet"]
-
-    unet = add_lora_to_unet(unet)
+    unet = add_lora_to_unet(components["unet"], resume=resume)
 
     lora_params = get_lora_parameters(unet)
 
@@ -286,6 +289,7 @@ def main():
     optimizer = torch.optim.AdamW(
         lora_params,
         lr=LEARNING_RATE,
+        weight_decay=WEIGHT_DECAY,
     )
 
     for epoch in range(NUM_EPOCHS):

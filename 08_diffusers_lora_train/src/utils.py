@@ -2,6 +2,8 @@ from pathlib import Path
 
 import torch
 
+from config import SAMPLE_OUTPUT_DIR
+
 
 def create_directory(path: str | Path) -> None:
     Path(path).mkdir(
@@ -87,7 +89,7 @@ def print_inference_settings(
 def main():
     print("=== utils.py Test ===")
 
-    create_directory("outputs/utils_test")
+    create_directory(SAMPLE_OUTPUT_DIR / "utils_test")
     print("Directory Test: OK")
 
     initialize_seed(42)

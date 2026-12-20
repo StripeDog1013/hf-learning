@@ -1,22 +1,11 @@
-import os
-
-from config import (
-    USE_CUDA_VISIBLE_DEVICES,
-    PHYSICAL_CUDA_ID,
-)
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
-
-import torch
-
-from diffusers import StableDiffusionPipeline
-
 from config import (
     MODEL_NAME,
     CUDA_ID,
     LORA_OUTPUT_DIR,
+    LORA_WEIGHT_NAME,
 )
+
+from diffusers import StableDiffusionPipeline
 
 from device import (
     get_device,
@@ -57,6 +46,7 @@ def load_lora_pipeline(
 
     pipe.load_lora_weights(
         lora_path,
+        weight_name=LORA_WEIGHT_NAME,
     )
 
     pipe.fuse_lora(

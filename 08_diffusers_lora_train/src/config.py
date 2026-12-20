@@ -1,25 +1,28 @@
+import os
 from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 # ==================================================
 # Model
 # ==================================================
 
-MODEL_NAME = "runwayml/stable-diffusion-v1-5"
+MODEL_NAME = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 
 # 軽量確認用に使う場合
 # MODEL_NAME = "stabilityai/sd-turbo"
 
-param_dict = {
-    "stabilityai/sd-turbo":[4, 0.0],
-    "runwayml/stable-diffusion-v1-5":[50, 7.5]
-    }
+GENERATION_DEFAULTS = {
+    "stabilityai/sd-turbo": (4, 0.0),
+    "stable-diffusion-v1-5/stable-diffusion-v1-5": (50, 7.5),
+}
 
 # ==================================================
 # Dataset
 # ==================================================
 
-DATA_DIR = Path("data/daifuku")
+DATA_DIR = ROOT_DIR / "data" / "daifuku"
 
 IMAGE_EXTENSIONS = [
     ".jpg",
@@ -84,18 +87,22 @@ USE_CUDA_VISIBLE_DEVICES = True
 
 PHYSICAL_CUDA_ID = 0
 
+if USE_CUDA_VISIBLE_DEVICES:
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(PHYSICAL_CUDA_ID))
+
 
 # ==================================================
 # Output
 # ==================================================
 
-OUTPUT_DIR = Path("checkpoints")
+OUTPUT_DIR = ROOT_DIR / "checkpoints"
 
 LORA_OUTPUT_DIR = OUTPUT_DIR / "lora"
+LORA_WEIGHT_NAME = "pytorch_lora_weights.safetensors"
 
-LOG_DIR = Path("logs")
+LOG_DIR = ROOT_DIR / "logs"
 
-SAMPLE_OUTPUT_DIR = Path("outputs")
+SAMPLE_OUTPUT_DIR = ROOT_DIR / "outputs"
 
 
 # ==================================================
@@ -117,8 +124,6 @@ NEGATIVE_PROMPT = (
     "cartoon, anime, painting, illustration, blurry, low quality, distorted, deformed, extra limbs, extra ears, duplicate, bad anatomy, cropped"
 )
 
-NUM_INFERENCE_STEPS, GUIDANCE_SCALE = param_dict[MODEL_NAME]
-#"stabilityai/sd-turbo":[4, 0.0],
-#"runwayml/stable-diffusion-v1-5":[50, 7.5]
+NUM_INFERENCE_STEPS, GUIDANCE_SCALE = GENERATION_DEFAULTS[MODEL_NAME]
 
 INFERENCE_SEED = 1234

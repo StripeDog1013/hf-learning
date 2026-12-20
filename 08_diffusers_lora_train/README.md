@@ -1,5 +1,7 @@
 # 08_diffusers_lora_train
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本章では Hugging Face Diffusers を利用して Stable Diffusion の LoRA (Low-Rank Adaptation) 学習を行う。
@@ -88,7 +90,7 @@ UNet（LoRA学習）
 標準：
 
 ```python
-MODEL_NAME = "runwayml/stable-diffusion-v1-5"
+MODEL_NAME = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 ```
 
 軽量確認用：
@@ -235,7 +237,7 @@ torch.float32
 実行：
 
 ```powershell
-python .\src\train_lora.py
+uv run --locked python src/train_lora.py
 ```
 
 出力：
@@ -252,10 +254,10 @@ checkpoints/lora/
 実行：
 
 ```powershell
-python .\src\resume_train_lora.py
+uv run --locked python src/resume_train_lora.py
 ```
 
-既存 LoRA を読み込んで追加学習する。
+`checkpoints/lora` に保存済みの重みから追加学習し、同じ場所に保存します。オプティマイザーは初期化されます。
 
 ---
 
@@ -264,7 +266,7 @@ python .\src\resume_train_lora.py
 実行：
 
 ```powershell
-python .\src\inference_lora.py
+uv run --locked python src/inference_lora.py
 ```
 
 出力：
@@ -333,7 +335,7 @@ bad anatomy
 実行：
 
 ```powershell
-python .\src\benchmark.py
+uv run --locked python src/benchmark.py
 ```
 
 比較：

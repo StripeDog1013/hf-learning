@@ -1,15 +1,4 @@
-import os
 import time
-
-from config import (
-    USE_CUDA_VISIBLE_DEVICES,
-    PHYSICAL_CUDA_ID,
-)
-
-if USE_CUDA_VISIBLE_DEVICES:
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(PHYSICAL_CUDA_ID)
-
-import torch
 
 from config import (
     CUDA_ID,
@@ -21,6 +10,8 @@ from config import (
     SAMPLE_OUTPUT_DIR,
     LORA_OUTPUT_DIR,
 )
+
+import torch
 
 from device import (
     get_device,
@@ -37,7 +28,6 @@ from utils import (
     save_image,
     print_inference_settings,
 )
-
 
 NUM_RUNS = 5
 WARMUP_RUNS = 1
