@@ -1,5 +1,7 @@
 # 01_llm_inference
 
+> [uv のセットアップ](../README.md)を済ませて、この章のディレクトリから実行してください。
+
 ## 概要
 
 本章では Hugging Face Transformers を用いて大規模言語モデル（LLM）の推論を行う。
@@ -53,8 +55,11 @@ Tokenizer Decode
     ├─ config.py
     ├─ device.py
     ├─ load_model.py
-    ├─ inference.py
-    └─ utils.py
+    ├─ generation.py
+    ├─ simple_generate.py
+    ├─ chat_generate.py
+    ├─ stream_generate.py
+    └─ benchmark.py
 ```
 
 ---
@@ -64,7 +69,7 @@ Tokenizer Decode
 例：
 
 ```python
-MODEL_NAME = "microsoft/Phi-3-mini-4k-instruct"
+MODEL_NAME = "Qwen/Qwen2.5-0.5B-Instruct"
 ```
 
 その他利用可能なモデル：
@@ -139,7 +144,10 @@ response = tokenizer.decode(
 ## 推論実行
 
 ```powershell
-python .\src\inference.py
+uv run --locked python src/simple_generate.py
+uv run --locked python src/chat_generate.py
+uv run --locked python src/stream_generate.py
+uv run --locked python src/benchmark.py
 ```
 
 ---

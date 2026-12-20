@@ -1,15 +1,8 @@
 import torch
 
-from config import (
-    CUDA_ID,
-    MAX_NEW_TOKENS,
-    TEMPERATURE,
-    TOP_P,
-    TOP_K,
-    REPETITION_PENALTY,
-)
-
+from config import CUDA_ID
 from device import get_device, print_device_info
+from generation import generation_kwargs
 from load_model import load_llm
 
 
@@ -28,16 +21,7 @@ def generate_text(prompt: str) -> str:
     }
 
     with torch.no_grad():
-        output_ids = model.generate(
-            **inputs,
-            max_new_tokens=MAX_NEW_TOKENS,
-            do_sample=True,
-            temperature=TEMPERATURE,
-            top_p=TOP_P,
-            top_k=TOP_K,
-            repetition_penalty=REPETITION_PENALTY,
-            pad_token_id=tokenizer.eos_token_id,
-        )
+        output_ids = model.generate(**inputs, **generation_kwargs(tokenizer))
 
     generated_ids = output_ids[0][inputs["input_ids"].shape[-1]:]
 
