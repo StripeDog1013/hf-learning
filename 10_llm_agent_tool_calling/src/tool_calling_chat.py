@@ -3,25 +3,23 @@ import re
 
 from config import (
     CUDA_ID,
+    OUTPUT_DIR,
     SEED,
+    create_dirs,
 )
 
-from device import (
-    clear_cuda_cache,
-    get_torch_device,
-    print_device_info,
-    set_seed,
-)
 from llm import generate_text, load_llm
 from tools import (
     get_tool_descriptions,
     run_tool,
 )
-from utils import (
-    create_dirs,
-    print_header,
-    save_chat_log,
+from hf_learning.device import (
+    clear_cuda_cache,
+    get_torch_device,
+    print_device_info,
+    set_seed,
 )
+from hf_learning.utils import print_header, save_log
 
 
 def build_tool_selection_prompt(
@@ -112,7 +110,7 @@ def main():
     print_header("Tool Calling Chat")
 
     create_dirs()
-    set_seed(SEED)
+    set_seed(SEED, deterministic_cudnn=True)
 
     device = get_torch_device(
         cuda_id=CUDA_ID
@@ -259,8 +257,9 @@ def main():
 
         clear_cuda_cache()
 
-    log_path = save_chat_log(
+    log_path = save_log(
         messages,
+        OUTPUT_DIR,
         prefix="tool_calling_chat",
     )
 

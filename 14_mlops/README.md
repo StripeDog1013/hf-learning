@@ -56,8 +56,6 @@
 │
 ├── src/
 │   ├── config.py
-│   ├── device.py
-│   ├── utils.py
 │   │
 │   ├── model_manager.py
 │   ├── evaluate_model.py
@@ -86,7 +84,7 @@
 | ファイル                    | 内容                      |
 | ----------------------- | ----------------------- |
 | config.py               | 共通設定                    |
-| utils.py                | 共通ユーティリティ               |
+| [hf_learning](../src/hf_learning/) | デバイス選択、テキスト生成、ログ保存 |
 | model_manager.py        | モデル保存・読み込み・バージョン管理      |
 | evaluate_model.py       | モデル評価                   |
 | benchmark.py            | CPU / CUDA / MPS ベンチマーク |
@@ -104,10 +102,12 @@
 
 # 実行順
 
+以下は `14_mlops/src/` で実行します。ローカルでは `uv run --locked --extra mlops` で [共通パッケージ](../src/hf_learning/) と追加依存を読み込みます。
+
 ## ① モデル管理
 
 ```bash
-python model_manager.py
+uv run --locked --extra mlops python model_manager.py
 ```
 
 ---
@@ -115,7 +115,7 @@ python model_manager.py
 ## ② モデル評価
 
 ```bash
-python evaluate_model.py
+uv run --locked --extra mlops python evaluate_model.py
 ```
 
 ---
@@ -123,7 +123,7 @@ python evaluate_model.py
 ## ③ ベンチマーク
 
 ```bash
-python benchmark.py
+uv run --locked --extra mlops python benchmark.py
 ```
 
 ---
@@ -131,7 +131,7 @@ python benchmark.py
 ## ④ ONNX変換
 
 ```bash
-python export_onnx.py
+uv run --locked --extra mlops python export_onnx.py
 ```
 
 ---
@@ -139,7 +139,7 @@ python export_onnx.py
 ## ⑤ ONNX Runtime推論
 
 ```bash
-python inference_onnx.py
+uv run --locked --extra mlops python inference_onnx.py
 ```
 
 ---
@@ -147,7 +147,7 @@ python inference_onnx.py
 ## ⑥ FastAPIサーバ起動
 
 ```bash
-uvicorn inference_api:app --reload
+uv run --locked --extra mlops uvicorn inference_api:app --reload
 ```
 
 ---
@@ -157,7 +157,7 @@ uvicorn inference_api:app --reload
 別ターミナル
 
 ```bash
-python api_client.py
+uv run --locked --extra mlops python api_client.py
 ```
 
 ---
@@ -167,7 +167,7 @@ python api_client.py
 事前に
 
 ```bash
-hf auth login
+uv run --locked --extra mlops hf auth login
 ```
 
 を実施します。
@@ -175,7 +175,7 @@ hf auth login
 実行
 
 ```bash
-python upload_huggingface.py
+uv run --locked --extra mlops python upload_huggingface.py
 ```
 
 ---
@@ -183,7 +183,7 @@ python upload_huggingface.py
 ## ⑨ Hubからダウンロード
 
 ```bash
-python download_huggingface.py
+uv run --locked --extra mlops python download_huggingface.py
 ```
 
 ---
@@ -226,7 +226,7 @@ http://127.0.0.1:8000/health
 
 ## Dockerfile
 
-コンテナイメージを作成するための設計図です。
+Compose はリポジトリのルートをビルド対象にし、共通の `pyproject.toml`、`uv.lock` と `src/hf_learning/` を使います。CPU 版は `cpu`、GPU 版は `cu126` グループを選択します。
 
 * Python環境構築
 * ライブラリインストール
@@ -254,9 +254,9 @@ Dockerコンテナの起動設定です。
 
 ```yaml
 volumes:
-  - ./models:/app/models
-  - ./outputs:/app/outputs
-  - ./logs:/app/logs
+  - ../models:/app/models
+  - ../outputs:/app/outputs
+  - ../logs:/app/logs
 ```
 
 ローカルとコンテナで共有されます。

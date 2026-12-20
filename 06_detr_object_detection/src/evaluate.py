@@ -1,14 +1,9 @@
-from config import (
-    CUDA_ID,
-    BATCH_SIZE,
-    OUTPUT_DIR,
-    SEED,
-)
+import config
 
-import torch
-from transformers import Trainer, TrainingArguments
+from transformers import Trainer
 
-from device import print_device_info
+from hf_learning import training
+from hf_learning.device import print_device_info
 from dataset import load_datasets, print_dataset_info
 from image_processor import (
     load_image_processor,
@@ -17,24 +12,20 @@ from image_processor import (
 )
 from load_model import load_model_for_inference
 
-MODEL_PATH = f"{OUTPUT_DIR}/final_model"
+MODEL_PATH = f"{config.OUTPUT_DIR}/final_model"
 
 
 def build_eval_args():
-    return TrainingArguments(
-        output_dir=OUTPUT_DIR,
-        per_device_eval_batch_size=BATCH_SIZE,
-        fp16=False,
-        dataloader_pin_memory=torch.cuda.is_available(),
-        report_to="none",
-        seed=SEED,
+    return training.build_eval_args(
+        config,
+        fp16_on_cuda=False,
         remove_unused_columns=False,
         eval_accumulation_steps=1,
     )
 
 
 def main():
-    print_device_info(cuda_id=CUDA_ID)
+    print_device_info(cuda_id=config.CUDA_ID)
 
     _, valid_dataset = load_datasets()
 
@@ -52,7 +43,7 @@ def main():
 
     model = load_model_for_inference(
         MODEL_PATH,
-        cuda_id=CUDA_ID,
+        cuda_id=config.CUDA_ID,
     )
 
     trainer = Trainer(

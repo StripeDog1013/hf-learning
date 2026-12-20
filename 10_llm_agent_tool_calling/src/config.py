@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from hf_learning.utils import create_directories
+
 
 # ============================================================
 # Project Paths
@@ -70,23 +72,5 @@ SEED = 42
 # Utility
 # ============================================================
 
-def create_dirs():
-    DATA_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    MODEL_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    OUTPUT_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    CHECKPOINT_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+def create_dirs() -> None:
+    create_directories(DATA_DIR, MODEL_DIR, OUTPUT_DIR, CHECKPOINT_DIR)

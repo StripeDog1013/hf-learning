@@ -5,23 +5,21 @@ from typing import Any
 from config import (
     CUDA_ID,
     MAX_AGENT_STEPS,
+    OUTPUT_DIR,
     SEED,
 )
 
 import torch
 
-from device import (
+from llm import generate_text, load_llm
+from tools import run_tool
+from hf_learning.device import (
     clear_cuda_cache,
     get_torch_device,
     print_device_info,
     set_seed,
 )
-from llm import generate_text, load_llm
-from tools import run_tool
-from utils import (
-    print_header,
-    save_chat_log,
-)
+from hf_learning.utils import print_header, save_log
 
 
 def extract_quoted_text(
@@ -323,7 +321,7 @@ def main():
 
     print_header("Multi Tool Agent")
 
-    set_seed(SEED)
+    set_seed(SEED, deterministic_cudnn=True)
 
     device = get_torch_device(
         cuda_id=CUDA_ID
@@ -376,8 +374,9 @@ def main():
 
         clear_cuda_cache()
 
-    log_path = save_chat_log(
+    log_path = save_log(
         messages,
+        OUTPUT_DIR,
         prefix="multi_tool_agent",
     )
 

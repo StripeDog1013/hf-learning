@@ -1,7 +1,9 @@
 from pathlib import Path
 
-import torch
 from diffusers import DiffusionPipeline
+
+from hf_learning.device import get_torch_device, get_torch_dtype
+from hf_learning.images import save_image
 
 MODEL_NAME = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 
@@ -9,22 +11,12 @@ MODEL_NAME = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 def main() -> None:
     print("=== Stable Diffusion Check ===")
 
-    if torch.cuda.is_available():
-        device = "cuda"
-        dtype = torch.float16
-        print("Using device: CUDA")
-    elif torch.backends.mps.is_available():
-        device = "mps"
-        dtype = torch.float16
-        print("Using device: MPS")
-    else:
-        device = "cpu"
-        dtype = torch.float32
-        print("Using device: CPU")
+    device = get_torch_device()
+    print(f"Using device: {device.type.upper()}")
 
     pipe = DiffusionPipeline.from_pretrained(
         MODEL_NAME,
-        torch_dtype=dtype,
+        torch_dtype=get_torch_dtype(device.type),
     )
 
     pipe = pipe.to(device)
@@ -37,8 +29,7 @@ def main() -> None:
     ).images[0]
 
     output_path = Path(__file__).resolve().parent.parent / "outputs" / "sd_test.png"
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    image.save(output_path)
+    save_image(image, output_path)
 
     print(f"Image saved to: {output_path}")
 

@@ -1,31 +1,16 @@
-from config import MODEL_NAME, CUDA_ID
+from config import CUDA_ID, MODEL_NAME
 
 from diffusers import StableDiffusionPipeline
 
-from device import get_device, get_torch_dtype
+from hf_learning.device import get_device, get_torch_dtype
+from hf_learning.diffusion import load_sd_pipeline
 
 
 def load_text_to_image_pipeline():
-    device = get_device(cuda_id=CUDA_ID)
-    torch_dtype = get_torch_dtype(device)
-
-    print(f"Loading pipeline: {MODEL_NAME}")
-    print(f"Device: {device}")
-    print(f"dtype : {torch_dtype}")
-
-    pipe = StableDiffusionPipeline.from_pretrained(
-        MODEL_NAME,
-        torch_dtype=torch_dtype,
-        safety_checker=None,
-        requires_safety_checker=False,
+    device = get_device(CUDA_ID)
+    return load_sd_pipeline(
+        StableDiffusionPipeline, MODEL_NAME, device, get_torch_dtype(device)
     )
-
-    pipe = pipe.to(device)
-
-    if device.startswith("cuda"):
-        pipe.enable_attention_slicing()
-
-    return pipe
 
 
 def main():

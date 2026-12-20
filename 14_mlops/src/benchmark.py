@@ -15,10 +15,8 @@ from transformers import (
     AutoTokenizer,
 )
 
-from utils import (
-    print_header,
-    set_seed,
-)
+from hf_learning.device import set_seed, sync_device
+from hf_learning.utils import print_header
 
 PROMPT = "What is machine learning?"
 
@@ -62,8 +60,7 @@ def benchmark(
             max_new_tokens=32,
         )
 
-    if device.type == "cuda":
-        torch.cuda.synchronize()
+    sync_device(device)
 
     elapsed_times = []
 
@@ -78,8 +75,7 @@ def benchmark(
                 max_new_tokens=32,
             )
 
-        if device.type == "cuda":
-            torch.cuda.synchronize()
+        sync_device(device)
 
         elapsed = (
             time.perf_counter()

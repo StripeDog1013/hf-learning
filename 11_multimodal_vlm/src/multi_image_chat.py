@@ -6,50 +6,30 @@ from config import (
     IMAGE_EXTENSIONS,
     MAX_IMAGE_SIZE,
     QWEN_VL_MODEL_NAME,
+    OUTPUT_DIR,
     SEED,
     create_dirs,
 )
 
-from device import (
+from qwen_vl import generate_answer, load_qwen_vl_model
+from hf_learning.device import (
     clear_cuda_cache,
     get_torch_device,
     print_device_info,
     set_seed,
 )
-from image_utils import (
+from hf_learning.images import (
+    list_image_files,
     load_image,
     print_image_info,
     resize_keep_aspect,
 )
-from qwen_vl import generate_answer, load_qwen_vl_model
-from utils import (
-    print_header,
-    save_chat_log,
-)
-
-
-def list_image_files(
-    image_dir: Path,
-) -> list[Path]:
-
-    image_files = []
-
-    for file_path in sorted(image_dir.iterdir()):
-
-        if not file_path.is_file():
-            continue
-
-        if file_path.suffix.lower() in IMAGE_EXTENSIONS:
-            image_files.append(file_path)
-
-    return image_files
+from hf_learning.utils import print_header, save_log
 
 
 def select_images() -> list[Path]:
 
-    image_files = list_image_files(
-        IMAGE_DIR
-    )
+    image_files = list_image_files(IMAGE_DIR, IMAGE_EXTENSIONS)
 
     if len(image_files) == 0:
         raise FileNotFoundError(
@@ -124,7 +104,7 @@ def main():
     print_header("Multi Image Chat")
 
     create_dirs()
-    set_seed(SEED)
+    set_seed(SEED, deterministic_cudnn=True)
 
     device = get_torch_device(
         cuda_id=CUDA_ID
@@ -189,8 +169,9 @@ def main():
 
         clear_cuda_cache()
 
-    log_path = save_chat_log(
+    log_path = save_log(
         logs,
+        OUTPUT_DIR,
         prefix="multi_image_chat",
     )
 

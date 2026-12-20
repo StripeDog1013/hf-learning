@@ -46,6 +46,16 @@ def print_lora_config(lora_config: LoraConfig) -> None:
     print(f"targets     : {lora_config.target_modules}")
 
 
+def print_lora_status(model) -> None:
+    print("\n=== LoRA Status ===")
+
+    if hasattr(model, "peft_config"):
+        print("PEFT Model : True")
+        print(f"Adapters   : {list(model.peft_config.keys())}")
+    else:
+        print("PEFT Model : False")
+
+
 def main() -> None:
     lora_config = build_lora_config()
 

@@ -53,16 +53,15 @@
 ├─ README.md
 └─ src/
     ├─ config.py
-    ├─ device.py
     ├─ dataset.py
-    ├─ tokenizer_utils.py
     ├─ load_model.py
-    ├─ utils.py
     ├─ train.py
     ├─ resume_train.py
     ├─ evaluate.py
     └─ inference.py
 ```
+
+デバイス判定などは [各章の共通コード](../README.md#共通コード) を使います。
 
 ---
 

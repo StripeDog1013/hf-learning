@@ -22,24 +22,36 @@ import torch
 import torch.nn.functional as F
 
 from torch.utils.data import DataLoader
-from peft import LoraConfig
 from peft import get_peft_model_state_dict
 from diffusers import StableDiffusionPipeline
 from tqdm import tqdm
 
-from device import (
-    print_device_info,
-)
-
+from hf_learning.device import print_device_info
+from hf_learning.diffusion import build_unet_lora_config
+from hf_learning.utils import create_directories
 from dataset import load_dataset
-
 from load_pipeline import prepare_train_components
 
-from utils import (
-    create_directory,
-    initialize_seed,
-    print_train_settings,
-)
+
+def print_train_settings(
+    model_name: str,
+    data_dir,
+    image_size: int,
+    batch_size: int,
+    learning_rate: float,
+    num_epochs: int,
+    lora_rank: int,
+    lora_alpha: int,
+) -> None:
+    print("\n=== Training Settings ===")
+    print(f"Model Name     : {model_name}")
+    print(f"Data Dir       : {data_dir}")
+    print(f"Image Size     : {image_size}")
+    print(f"Batch Size     : {batch_size}")
+    print(f"Learning Rate  : {learning_rate}")
+    print(f"Epochs         : {num_epochs}")
+    print(f"LoRA Rank      : {lora_rank}")
+    print(f"LoRA Alpha     : {lora_alpha}")
 
 
 def collate_fn(batch):
@@ -76,19 +88,7 @@ def add_lora_to_unet(unet, *, resume: bool = False):
         )
         return unet
 
-    lora_config = LoraConfig(
-        r=LORA_RANK,
-        lora_alpha=LORA_ALPHA,
-        lora_dropout=LORA_DROPOUT,
-        init_lora_weights="gaussian",
-        target_modules=[
-            "to_q",
-            "to_k",
-            "to_v",
-            "to_out.0",
-        ],
-    )
-
+    lora_config = build_unet_lora_config(LORA_RANK, LORA_ALPHA, LORA_DROPOUT)
     unet.add_adapter(lora_config)
 
     return unet
@@ -231,7 +231,7 @@ def train_one_epoch(
 
 
 def save_lora_weights(unet):
-    create_directory(LORA_OUTPUT_DIR)
+    create_directories(LORA_OUTPUT_DIR)
 
     unet_lora_state_dict = get_peft_model_state_dict(
         unet
@@ -247,7 +247,7 @@ def save_lora_weights(unet):
 
 
 def main(*, resume: bool = False) -> None:
-    initialize_seed(SEED)
+    torch.manual_seed(SEED)
 
     print_device_info(cuda_id=CUDA_ID)
 
@@ -262,7 +262,7 @@ def main(*, resume: bool = False) -> None:
         lora_alpha=LORA_ALPHA,
     )
 
-    create_directory(LOG_DIR)
+    create_directories(LOG_DIR)
 
     dataset = load_dataset()
 

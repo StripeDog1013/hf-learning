@@ -12,41 +12,20 @@ from config import (
 )
 
 import torch
-from transformers import (
-    AutoModelForCausalLM,
-    AutoTokenizer,
-)
 
-from device import (
+from retrieval import load_embedding_model, load_metadata, search
+from hf_learning.device import (
     clear_cuda_cache,
     get_torch_device,
     print_device_info,
     set_seed,
 )
-from retrieval import load_embedding_model, load_metadata, search
-from utils import print_header
+from hf_learning.llm import generate_completion, load_causal_lm
+from hf_learning.utils import print_header
 
 
-def load_generation_model(
-    device: torch.device,
-):
-    tokenizer = AutoTokenizer.from_pretrained(
-        GENERATION_MODEL_NAME,
-    )
-
-    model = AutoModelForCausalLM.from_pretrained(
-        GENERATION_MODEL_NAME,
-        dtype=(
-            torch.float16
-            if device.type == "cuda"
-            else torch.float32
-        ),
-    )
-
-    model.to(device)
-    model.eval()
-
-    return tokenizer, model
+def load_generation_model(device: torch.device):
+    return load_causal_lm(GENERATION_MODEL_NAME, device)
 
 
 def build_context_text(
@@ -97,44 +76,17 @@ def build_prompt(
     return prompt
 
 
-@torch.no_grad()
-def generate_answer(
-    prompt: str,
-    tokenizer,
-    model,
-    device: torch.device,
-) -> str:
-
-    inputs = tokenizer(
+def generate_answer(prompt: str, tokenizer, model, device: torch.device) -> str:
+    return generate_completion(
         prompt,
-        return_tensors="pt",
-    )
-
-    inputs = {
-        key: value.to(device)
-        for key, value in inputs.items()
-    }
-
-    outputs = model.generate(
-        **inputs,
+        tokenizer,
+        model,
+        device,
         max_new_tokens=MAX_NEW_TOKENS,
         do_sample=DO_SAMPLE,
         temperature=TEMPERATURE,
         top_p=TOP_P,
-        pad_token_id=tokenizer.eos_token_id,
-    )
-
-    generated_tokens = outputs[
-        0,
-        inputs["input_ids"].shape[1]:,
-    ]
-
-    answer = tokenizer.decode(
-        generated_tokens,
-        skip_special_tokens=True,
-    )
-
-    return answer.strip()
+    ).strip()
 
 
 def print_contexts(
@@ -163,7 +115,7 @@ def main():
 
     print_header("RAG Chat")
 
-    set_seed(SEED)
+    set_seed(SEED, deterministic_cudnn=True)
 
     device = get_torch_device(
         cuda_id=CUDA_ID

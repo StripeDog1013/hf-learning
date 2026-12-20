@@ -72,7 +72,6 @@ Embedding
 ├─ checkpoints/
 └─ src/
    ├─ config.py
-   ├─ device.py
    ├─ utils.py
    ├─ faiss_index.py
    ├─ retrieval.py
@@ -213,7 +212,7 @@ q
 * パス管理
 * GPU設定
 
-### device.py
+### [hf_learning.device](../src/hf_learning/device.py)
 
 * CUDA/MPS/CPU管理
 * GPU情報表示
@@ -223,7 +222,8 @@ q
 
 * 文書読込
 * チャンク分割
-* JSON保存
+
+JSON の保存と読み込みは [hf_learning.utils](../src/hf_learning/utils.py) を使います。
 
 ### faiss_index.py
 

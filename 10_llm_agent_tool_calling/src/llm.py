@@ -3,32 +3,13 @@
 from config import DO_SAMPLE, MAX_NEW_TOKENS, MODEL_NAME, TEMPERATURE, TOP_P
 
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from hf_learning.llm import generate_completion, load_causal_lm
 
 
-def load_llm(
-    device: torch.device,
-):
-    tokenizer = AutoTokenizer.from_pretrained(
-        MODEL_NAME,
-    )
-
-    model = AutoModelForCausalLM.from_pretrained(
-        MODEL_NAME,
-        dtype=(
-            torch.float16
-            if device.type == "cuda"
-            else torch.float32
-        ),
-    )
-
-    model.to(device)
-    model.eval()
-
-    return tokenizer, model
+def load_llm(device: torch.device):
+    return load_causal_lm(MODEL_NAME, device)
 
 
-@torch.no_grad()
 def generate_text(
     prompt: str,
     tokenizer,
@@ -38,40 +19,14 @@ def generate_text(
     min_new_tokens: int = 0,
 ) -> str:
 
-    inputs = tokenizer(
-        prompt,
-        return_tensors="pt",
-    )
-
-    inputs = {
-        key: value.to(device)
-        for key, value in inputs.items()
-    }
-
     generate_kwargs = {
         "max_new_tokens": max_new_tokens,
         "min_new_tokens": min_new_tokens,
         "do_sample": DO_SAMPLE,
-        "pad_token_id": tokenizer.eos_token_id,
     }
 
     if DO_SAMPLE:
         generate_kwargs["temperature"] = TEMPERATURE
         generate_kwargs["top_p"] = TOP_P
 
-    outputs = model.generate(
-        **inputs,
-        **generate_kwargs,
-    )
-
-    generated_tokens = outputs[
-        0,
-        inputs["input_ids"].shape[1]:,
-    ]
-
-    text = tokenizer.decode(
-        generated_tokens,
-        skip_special_tokens=True,
-    )
-
-    return text.strip()
+    return generate_completion(prompt, tokenizer, model, device, **generate_kwargs).strip()

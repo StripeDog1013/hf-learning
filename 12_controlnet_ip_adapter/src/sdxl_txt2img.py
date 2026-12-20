@@ -15,69 +15,34 @@ from config import (
 import torch
 from diffusers import StableDiffusionXLPipeline
 
-from device import (
+from hf_learning.device import (
     clear_cuda_cache,
     get_torch_device,
     print_device_info,
-)
-from image_utils import save_image
-from utils import (
-    get_timestamp,
-    print_header,
-    save_generation_log,
-    save_image_prompt,
     set_seed,
 )
+from hf_learning.diffusion import load_sdxl_pipeline
+from hf_learning.images import save_image
+from hf_learning.utils import get_timestamp, print_header, save_log
 
 
-def load_pipeline(
-    device: torch.device,
-):
-    pipe = StableDiffusionXLPipeline.from_pretrained(
-        BASE_MODEL_NAME,
-        torch_dtype=(
-            torch.float16
-            if device.type == "cuda"
-            else torch.float32
-        ),
-        use_safetensors=True,
-        variant=(
-            "fp16"
-            if device.type == "cuda"
-            else None
-        ),
-    )
-
-    pipe.to(device)
-
-    try:
-        pipe.enable_xformers_memory_efficient_attention()
-        print_header("xFormers enabled.")
-    except Exception as e:
-        print_header(f"xFormers not enabled: {e}")
-
-    return pipe
+def load_pipeline(device: torch.device):
+    return load_sdxl_pipeline(StableDiffusionXLPipeline, BASE_MODEL_NAME, device)
 
 
 def generate_image(
-    pipe,
-    device: torch.device,
+    pipe, device: torch.device, prompt: str = PROMPT, seed: int = SEED, **kwargs
 ):
-    generator = torch.Generator(
-        device=device
-    ).manual_seed(SEED)
-
-    image = pipe(
-        prompt=PROMPT,
+    return pipe(
+        prompt=prompt,
         negative_prompt=NEGATIVE_PROMPT,
         height=HEIGHT,
         width=WIDTH,
         num_inference_steps=NUM_INFERENCE_STEPS,
         guidance_scale=GUIDANCE_SCALE,
-        generator=generator,
+        generator=torch.Generator(device=device).manual_seed(seed),
+        **kwargs,
     ).images[0]
-
-    return image
 
 
 def main():
@@ -115,17 +80,9 @@ def main():
         / f"sdxl_txt2img_{get_timestamp()}.png"
     )
 
-    save_image(
-        image,
-        output_path,
-    )
+    save_image(image, output_path, prompt=PROMPT)
 
-    save_image_prompt(
-        output_path,
-        PROMPT,
-    )
-
-    log_path = save_generation_log(
+    log_path = save_log(
         {
             "script": "sdxl_txt2img.py",
             "base_model": BASE_MODEL_NAME,
@@ -137,7 +94,9 @@ def main():
             "guidance_scale": GUIDANCE_SCALE,
             "seed": SEED,
             "output": str(output_path),
-        }
+        },
+        OUTPUT_DIR,
+        prefix="generation_log",
     )
 
     print_header("Saved")

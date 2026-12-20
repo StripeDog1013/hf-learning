@@ -60,3 +60,12 @@ SEED = 42
 OUTPUT_DIR = ROOT_DIR / "outputs"
 
 OUTPUT_FILE = "generated.png"
+
+GENERATION_KWARGS = {
+    "prompt": PROMPT,
+    "negative_prompt": NEGATIVE_PROMPT,
+    "num_inference_steps": NUM_INFERENCE_STEPS,
+    "guidance_scale": GUIDANCE_SCALE,
+    "width": WIDTH,
+    "height": HEIGHT,
+}

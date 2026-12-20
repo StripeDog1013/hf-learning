@@ -19,24 +19,20 @@ from config import (
 import torch
 from diffusers import AutoPipelineForText2Image
 
-from device import (
+from hf_learning.device import (
     clear_cuda_cache,
     get_torch_device,
     print_device_info,
+    set_seed,
 )
-from image_utils import (
+from hf_learning.images import (
     load_image,
     print_image_info,
     resize_keep_aspect,
     save_image,
 )
-from utils import (
-    get_timestamp,
-    print_header,
-    save_generation_log,
-    save_image_prompt,
-    set_seed,
-)
+from hf_learning.utils import get_timestamp, print_header, save_log
+from sdxl_txt2img import generate_image
 
 IP_ADAPTER_SUBFOLDER = "sdxl_models"
 IP_ADAPTER_SCALE = 0.7
@@ -127,29 +123,6 @@ def load_pipeline(
     return pipe
 
 
-def generate_image(
-    pipe,
-    reference_image,
-    device: torch.device,
-):
-    generator = torch.Generator(
-        device=device
-    ).manual_seed(SEED)
-
-    image = pipe(
-        prompt=PROMPT,
-        negative_prompt=NEGATIVE_PROMPT,
-        ip_adapter_image=reference_image,
-        height=HEIGHT,
-        width=WIDTH,
-        num_inference_steps=NUM_INFERENCE_STEPS,
-        guidance_scale=GUIDANCE_SCALE,
-        generator=generator,
-    ).images[0]
-
-    return image
-
-
 def main():
 
     print_header("IP-Adapter SDXL")
@@ -176,7 +149,7 @@ def main():
 
     generated_image = generate_image(
         pipe=pipe,
-        reference_image=reference_image,
+        ip_adapter_image=reference_image,
         device=device,
     )
 
@@ -187,17 +160,9 @@ def main():
         / f"ip_adapter_{timestamp}.png"
     )
 
-    save_image(
-        generated_image,
-        output_path,
-    )
+    save_image(generated_image, output_path, prompt=PROMPT)
 
-    save_image_prompt(
-        output_path,
-        PROMPT,
-    )
-
-    log_path = save_generation_log(
+    log_path = save_log(
         {
             "script": "ip_adapter.py",
             "base_model": BASE_MODEL_NAME,
@@ -214,7 +179,9 @@ def main():
             "num_inference_steps": NUM_INFERENCE_STEPS,
             "guidance_scale": GUIDANCE_SCALE,
             "seed": SEED,
-        }
+        },
+        OUTPUT_DIR,
+        prefix="generation_log",
     )
 
     print_header("Saved")

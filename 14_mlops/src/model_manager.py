@@ -9,20 +9,7 @@ from config import (
     LATEST_MODEL_DIR,
     MODEL_DIR,
 )
-from utils import (
-    get_timestamp,
-    print_header,
-    save_json,
-)
-
-
-def ensure_directory(
-    directory: Path,
-):
-    directory.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+from hf_learning.utils import create_directories, get_timestamp, print_header, save_json
 
 
 # ============================================================
@@ -36,7 +23,7 @@ def save_checkpoint(
     loss: float,
     save_dir: Path,
 ):
-    ensure_directory(save_dir)
+    create_directories(save_dir)
 
     checkpoint_path = (
         save_dir
@@ -94,7 +81,7 @@ def save_pytorch_model(
     save_dir: Path,
     metadata: dict | None = None,
 ):
-    ensure_directory(save_dir)
+    create_directories(save_dir)
 
     model_path = save_dir / "model.pt"
 
@@ -111,6 +98,7 @@ def save_pytorch_model(
             "metadata": metadata or {},
         },
         save_dir / "metadata.json",
+        indent=4,
     )
 
     return model_path
@@ -147,7 +135,7 @@ def save_pretrained_model(
     processor=None,
     metadata: dict | None = None,
 ):
-    ensure_directory(save_dir)
+    create_directories(save_dir)
 
     model.save_pretrained(
         save_dir,
@@ -174,6 +162,7 @@ def save_pretrained_model(
             "metadata": metadata or {},
         },
         save_dir / "metadata.json",
+        indent=4,
     )
 
     return save_dir

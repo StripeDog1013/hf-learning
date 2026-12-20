@@ -80,12 +80,10 @@ bbox=(320, 60, 420, 250)
 ├─ README.md
 └─ src/
     ├─ config.py
-    ├─ device.py
     ├─ dataset.py
     ├─ save_dataset_images.py
     ├─ image_processor.py
     ├─ load_model.py
-    ├─ utils.py
     ├─ train.py
     ├─ resume_train.py
     ├─ continue_train.py
@@ -95,6 +93,8 @@ bbox=(320, 60, 420, 250)
     ├─ visualize_ground_truth.py
     └─ visualize_boxes.py
 ```
+
+デバイス判定などは [各章の共通コード](../README.md#共通コード) を使います。
 
 ---
 

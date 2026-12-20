@@ -1,8 +1,8 @@
 services:
   hf-api:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: 14_mlops/src/Dockerfile
 
     container_name: hf-learning-api
 
@@ -15,9 +15,9 @@ services:
       HF_HOME: /root/.cache/huggingface
 
     volumes:
-      - ./models:/app/models
-      - ./outputs:/app/outputs
-      - ./logs:/app/logs
+      - ../models:/app/models
+      - ../outputs:/app/outputs
+      - ../logs:/app/logs
       - huggingface_cache:/root/.cache/huggingface
 
 volumes:

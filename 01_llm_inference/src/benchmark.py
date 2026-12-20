@@ -2,26 +2,9 @@ import time
 import torch
 
 from config import CUDA_ID
-from device import get_device, print_device_info
+from hf_learning.device import get_device, get_vram_usage, print_device_info, sync_device
 from generation import chat_inputs, generation_kwargs
 from load_model import load_llm
-
-
-def sync_device(device: str) -> None:
-    if device.startswith("cuda"):
-        torch.cuda.synchronize()
-    elif device == "mps":
-        torch.mps.synchronize()
-
-
-def get_vram_usage(device: str) -> tuple[float, float]:
-    if not device.startswith("cuda"):
-        return 0.0, 0.0
-
-    allocated = torch.cuda.memory_allocated() / 1024**3
-    reserved = torch.cuda.memory_reserved() / 1024**3
-
-    return allocated, reserved
 
 
 def benchmark_generate(user_prompt: str) -> None:
@@ -33,7 +16,7 @@ def benchmark_generate(user_prompt: str) -> None:
     input_token_count = inputs["input_ids"].shape[-1]
 
     if device.startswith("cuda"):
-        torch.cuda.reset_peak_memory_stats()
+        torch.cuda.reset_peak_memory_stats(device)
 
     sync_device(device)
     start_time = time.perf_counter()
@@ -67,7 +50,7 @@ def benchmark_generate(user_prompt: str) -> None:
     print(f"Tokens/sec          : {tokens_per_sec:.2f}")
 
     if device.startswith("cuda"):
-        peak_allocated = torch.cuda.max_memory_allocated() / 1024**3
+        peak_allocated = torch.cuda.max_memory_allocated(device) / 1024**3
         print(f"VRAM allocated      : {allocated_gb:.2f} GB")
         print(f"VRAM reserved       : {reserved_gb:.2f} GB")
         print(f"VRAM peak allocated : {peak_allocated:.2f} GB")

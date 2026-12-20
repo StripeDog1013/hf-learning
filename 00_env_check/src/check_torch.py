@@ -1,5 +1,7 @@
 import torch
 
+from hf_learning.device import print_gpu_list
+
 
 def main() -> None:
     print("=== PyTorch Check ===")
@@ -12,12 +14,7 @@ def main() -> None:
         print(f"CUDA version   : {torch.version.cuda}")
         print(f"GPU count      : {torch.cuda.device_count()}")
 
-        for i in range(torch.cuda.device_count()):
-            print(f"[{i}] {torch.cuda.get_device_name(i)}")
-
-            props = torch.cuda.get_device_properties(i)
-            total_vram_gb = props.total_memory / 1024**3
-            print(f"    VRAM: {total_vram_gb:.2f} GB")
+        print_gpu_list()
 
     print("\n--- MPS ---")
     print(f"MPS available  : {torch.backends.mps.is_available()}")

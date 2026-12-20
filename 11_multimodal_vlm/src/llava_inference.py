@@ -5,6 +5,7 @@ from config import (
     DO_SAMPLE,
     MAX_NEW_TOKENS,
     LLAVA_MODEL_NAME,
+    OUTPUT_DIR,
     SEED,
     TEMPERATURE,
     TOP_P,
@@ -17,21 +18,14 @@ from transformers import (
     AutoProcessor,
 )
 
-from device import (
+from hf_learning.device import (
     clear_cuda_cache,
     get_torch_device,
     print_device_info,
     set_seed,
 )
-from image_utils import (
-    load_image,
-    print_image_info,
-    resize_keep_aspect,
-)
-from utils import (
-    print_header,
-    save_chat_log,
-)
+from hf_learning.images import load_image, print_image_info, resize_keep_aspect
+from hf_learning.utils import print_header, save_log
 
 
 def load_llava_model(
@@ -130,7 +124,7 @@ def main():
     print_header("LLaVA Inference")
 
     create_dirs()
-    set_seed(SEED)
+    set_seed(SEED, deterministic_cudnn=True)
 
     device = get_torch_device(
         cuda_id=CUDA_ID
@@ -207,8 +201,9 @@ def main():
 
         clear_cuda_cache()
 
-    log_path = save_chat_log(
+    log_path = save_log(
         messages,
+        OUTPUT_DIR,
         prefix="llava_inference",
     )
 

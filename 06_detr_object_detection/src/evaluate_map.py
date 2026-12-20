@@ -3,7 +3,7 @@ from config import CUDA_ID, OUTPUT_DIR
 import torch
 from torchmetrics.detection.mean_ap import MeanAveragePrecision
 
-from device import get_device, print_device_info
+from hf_learning.device import get_device, print_device_info
 from dataset import load_datasets
 from image_processor import load_image_processor
 from load_model import load_model_for_inference

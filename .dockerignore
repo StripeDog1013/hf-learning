@@ -1,0 +1,7 @@
+# 14_mlops のビルドで必要なファイルだけを送る。
+**
+!pyproject.toml
+!uv.lock
+!src/hf_learning/*.py
+!14_mlops/src/*.py
+!14_mlops/src/Dockerfile

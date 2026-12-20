@@ -20,19 +20,14 @@ from pipeline_utils import (
     load_sdxl_lora_pipeline,
 )
 
-from device import (
+from hf_learning.device import (
     clear_cuda_cache,
     get_torch_device,
     print_device_info,
-)
-from utils import (
-    get_timestamp,
-    print_header,
-    save_generation_log,
-    save_image,
-    save_text,
     set_seed,
 )
+from hf_learning.images import save_image
+from hf_learning.utils import get_timestamp, print_header, save_log
 
 # ============================================================
 # Settings
@@ -102,15 +97,7 @@ def main():
             / f"batch_{MODE}_{batch_timestamp}_{i:03d}.png"
         )
 
-        save_image(
-            image,
-            output_path,
-        )
-
-        save_text(
-            prompt,
-            output_path.with_suffix(".txt"),
-        )
+        save_image(image, output_path, prompt=prompt)
 
         logs.append(
             {
@@ -129,7 +116,7 @@ def main():
 
         print(f"Saved: {output_path}")
 
-    log_path = save_generation_log(
+    log_path = save_log(
         {
             "script": "batch_inference.py",
             "mode": MODE,
@@ -139,6 +126,7 @@ def main():
             "items": logs,
         },
         OUTPUT_DIR,
+        prefix="generation_log",
     )
 
     print_header("Finished")

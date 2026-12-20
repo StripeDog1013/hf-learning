@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from hf_learning.utils import create_directories
+
 # ============================================================
 # Project
 # ============================================================
@@ -74,15 +76,5 @@ SAVE_LOG = True
 # Utility
 # ============================================================
 
-def create_dirs():
-
-    for directory in [
-        MODEL_DIR,
-        CHECKPOINT_DIR,
-        OUTPUT_DIR,
-        LOG_DIR,
-    ]:
-        directory.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
+def create_dirs() -> None:
+    create_directories(MODEL_DIR, CHECKPOINT_DIR, OUTPUT_DIR, LOG_DIR)

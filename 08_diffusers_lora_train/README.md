@@ -73,15 +73,15 @@ UNet（LoRA学習）
 ├─ logs/
 └─ src/
     ├─ config.py
-    ├─ device.py
     ├─ dataset.py
     ├─ load_pipeline.py
-    ├─ utils.py
     ├─ train_lora.py
     ├─ resume_train_lora.py
     ├─ inference_lora.py
     └─ benchmark.py
 ```
+
+デバイス判定などは [各章の共通コード](../README.md#共通コード) を使います。
 
 ---
 

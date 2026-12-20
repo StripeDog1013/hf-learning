@@ -2,7 +2,7 @@ from config import CUDA_ID, OUTPUT_DIR
 
 import torch
 
-from device import get_device, print_device_info
+from hf_learning.device import get_device, print_device_info
 from dataset import load_datasets
 from image_processor import load_image_processor, transform_dataset
 from load_model import load_model_for_inference

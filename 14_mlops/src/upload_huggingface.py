@@ -13,7 +13,7 @@ from config import (
     LLM_MODEL_NAME,
     MODEL_DIR,
 )
-from utils import print_header
+from hf_learning.utils import print_header
 
 
 PRIVATE_REPOSITORY = False

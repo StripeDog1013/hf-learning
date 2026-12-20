@@ -10,15 +10,8 @@ from config import (
 
 from pipeline_utils import load_sdxl_lora_pipeline
 
-from device import (
-    clear_cuda_cache,
-    get_torch_device,
-    print_device_info,
-)
-from utils import (
-    print_header,
-    save_json,
-)
+from hf_learning.device import clear_cuda_cache, get_torch_device, print_device_info
+from hf_learning.utils import print_header, save_json
 
 
 def main():

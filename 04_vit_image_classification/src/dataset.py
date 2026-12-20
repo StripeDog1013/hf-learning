@@ -1,10 +1,12 @@
-from datasets import load_dataset
-
 from config import (
     DATASET_NAME,
     LOCAL_IMAGE_DATA_DIR,
     USE_LOCAL_IMAGE_FOLDER,
 )
+
+from datasets import load_dataset
+
+from hf_learning.training import print_dataset_info
 
 
 def load_datasets():
@@ -22,19 +24,6 @@ def load_datasets():
     valid_dataset = dataset["validation"]
 
     return train_dataset, valid_dataset
-
-
-def print_dataset_info(
-    dataset,
-    title="Dataset",
-):
-    print(f"\n=== {title} ===")
-    print(f"Rows    : {len(dataset)}")
-    print(f"Columns : {dataset.column_names}")
-
-    if len(dataset) > 0:
-        print("\nFirst Sample")
-        print(dataset[0])
 
 
 def get_label_names(dataset):

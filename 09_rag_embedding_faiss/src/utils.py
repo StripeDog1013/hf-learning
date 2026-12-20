@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 from config import (
@@ -7,16 +6,7 @@ from config import (
     SUPPORTED_EXTENSIONS,
     create_dirs,
 )
-
-
-def load_text_file(
-    file_path: Path,
-) -> str:
-    with file_path.open(
-        "r",
-        encoding="utf-8",
-    ) as f:
-        return f.read()
+from hf_learning.utils import load_json, load_text, print_header, save_json
 
 
 def load_documents(
@@ -34,7 +24,7 @@ def load_documents(
         if file_path.suffix.lower() not in SUPPORTED_EXTENSIONS:
             continue
 
-        text = load_text_file(file_path)
+        text = load_text(file_path)
 
         documents.append(
             {
@@ -84,50 +74,6 @@ def split_text(
         start += chunk_size - chunk_overlap
 
     return chunks
-
-
-def save_json(
-    data,
-    file_path: Path,
-):
-
-    file_path.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    with file_path.open(
-        "w",
-        encoding="utf-8",
-    ) as f:
-        json.dump(
-            data,
-            f,
-            ensure_ascii=False,
-            indent=2,
-        )
-
-
-def load_json(
-    file_path: Path,
-):
-
-    with file_path.open(
-        "r",
-        encoding="utf-8",
-    ) as f:
-        return json.load(f)
-
-
-def print_header(
-    title: str,
-):
-
-    line = "=" * 60
-
-    print(f"\n{line}")
-    print(title)
-    print(line)
 
 
 if __name__ == "__main__":

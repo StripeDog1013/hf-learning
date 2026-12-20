@@ -17,7 +17,7 @@ import torch.nn.functional as F
 from transformers import AutoModel, AutoTokenizer
 
 from faiss_index import search_faiss_index
-from utils import load_json
+from hf_learning.utils import load_json
 
 
 def mean_pooling(

@@ -2,7 +2,7 @@ from transformers import ViTForImageClassification
 
 from config import MODEL_NAME
 from dataset import get_label_names
-from device import get_device
+from hf_learning.vision import load_vision_model
 
 
 def build_label_mappings(train_dataset):
@@ -22,39 +22,19 @@ def build_label_mappings(train_dataset):
 
 
 def load_model(train_dataset, cuda_id: int = 0):
-    device = get_device(cuda_id)
-
-    id2label, label2id = build_label_mappings(
-        train_dataset
-    )
-
-    print(f"Loading model: {MODEL_NAME}")
+    id2label, label2id = build_label_mappings(train_dataset)
     print(f"Number of labels: {len(id2label)}")
-
-    model = ViTForImageClassification.from_pretrained(
+    return load_vision_model(
+        ViTForImageClassification,
         MODEL_NAME,
+        cuda_id,
+        training=True,
         num_labels=len(id2label),
         id2label=id2label,
         label2id=label2id,
         ignore_mismatched_sizes=True,
     )
 
-    model.to(device)
-    model.train()
-
-    return model
-
 
 def load_model_for_inference(model_path: str, cuda_id: int = 0):
-    device = get_device(cuda_id)
-
-    print(f"Loading fine-tuned model: {model_path}")
-
-    model = ViTForImageClassification.from_pretrained(
-        model_path,
-    )
-
-    model.to(device)
-    model.eval()
-
-    return model
+    return load_vision_model(ViTForImageClassification, model_path, cuda_id)

@@ -131,7 +131,6 @@ Tool CallingではPythonの関数を実行するため、正しい結果が得�
 ├─ checkpoints/
 └─ src/
    ├─ config.py
-   ├─ device.py
    ├─ utils.py
    ├─ llm.py
    ├─ tools.py
@@ -165,7 +164,7 @@ CUDA_ID = 0
 
 ---
 
-### device.py
+### [hf_learning.device](../src/hf_learning/device.py)
 
 デバイス管理。
 
@@ -183,9 +182,9 @@ CUDA_ID = 0
 
 ---
 
-### utils.py
+### [hf_learning.utils](../src/hf_learning/utils.py)
 
-共通処理。
+各章で共有する入出力処理です。この章の `src/utils.py` でメッセージの整形とログ保存を試せます。
 
 * JSON保存
 * ログ保存

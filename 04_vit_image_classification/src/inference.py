@@ -1,20 +1,11 @@
-from pathlib import Path
+from config import CUDA_ID, LOCAL_IMAGE_DATA_DIR, OUTPUT_DIR
 
 import torch
-from PIL import Image
-from transformers import (
-    AutoImageProcessor,
-    ViTForImageClassification,
-)
 
-from config import (
-    CUDA_ID,
-    OUTPUT_DIR,
-    LOCAL_IMAGE_DATA_DIR,
-)
-
-from device import get_device, print_device_info
-
+from hf_learning.device import get_device, print_device_info
+from hf_learning.images import load_image
+from image_processor import load_image_processor
+from load_model import load_model_for_inference
 
 MODEL_PATH = f"{OUTPUT_DIR}/final_model"
 
@@ -23,35 +14,7 @@ IMAGE_PATH = str(LOCAL_IMAGE_DATA_DIR / "validation" / "healthy" / "00089.jpg")
 
 
 def load_model_and_processor():
-    device = get_device(cuda_id=CUDA_ID)
-
-    print(f"Loading model: {MODEL_PATH}")
-
-    image_processor = AutoImageProcessor.from_pretrained(
-        MODEL_PATH,
-    )
-
-    model = ViTForImageClassification.from_pretrained(
-        MODEL_PATH,
-    )
-
-    model.to(device)
-    model.eval()
-
-    return image_processor, model
-
-
-def load_image(image_path: str):
-    path = Path(image_path)
-
-    if not path.exists():
-        raise FileNotFoundError(
-            f"Image file not found: {image_path}"
-        )
-
-    image = Image.open(path).convert("RGB")
-
-    return image
+    return load_image_processor(MODEL_PATH), load_model_for_inference(MODEL_PATH, CUDA_ID)
 
 
 def predict(image_path: str):

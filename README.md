@@ -1,6 +1,6 @@
 # hf-learning
 
-Hugging Face のモデルを使って、テキスト生成、画像認識、画像生成、検索、追加学習を試すサンプル集です。00〜13 はリポジトリ直下の `pyproject.toml` と `uv.lock` を共有します。
+Hugging Face のモデルを使って、テキスト生成、画像認識、画像生成、検索、追加学習を試すサンプル集です。00〜14 はリポジトリ直下の `pyproject.toml` と `uv.lock` を共有します。
 
 ## セットアップ
 
@@ -59,6 +59,29 @@ uv run --locked python 01_llm_inference/src/simple_generate.py
 
 13 で [FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev) を使うには、モデルページで利用条件に同意し、アクセスできるアカウントで `uv run --locked hf auth login` を実行します。
 
+## 共通コード
+
+各章は [`src/hf_learning/`](src/hf_learning/) の関数を直接インポートします。`uv sync --locked` でこのパッケージもインストールされます。モデル名、データの場所、出力先、学習条件は各章の `src/config.py` で変更できます。
+
+| モジュール | 共有する処理 |
+| --- | --- |
+| [device](src/hf_learning/device.py) | CUDA・MPS・CPU の選択、メモリ表示、乱数、ベンチマークの同期 |
+| [utils](src/hf_learning/utils.py) | ディレクトリ作成、JSON・テキストの読み書き、日時付きログ |
+| [images](src/hf_learning/images.py) | 画像の読み書き、リサイズ、プロンプト保存、比較画像の作成 |
+| [llm](src/hf_learning/llm.py) | トークナイザーと生成モデルの読み込み、生成した部分の取り出し |
+| [instruction](src/hf_learning/instruction.py) | 02・03 の JSONL 読み込み、プロンプト、トークン化、Trainer の組み立て |
+| [training](src/hf_learning/training.py) | 学習・評価の TrainingArguments、データとパラメータ数の表示 |
+| [vision](src/hf_learning/vision.py) | 04〜06 のモデル読み込み、チェックポイント復元、学習結果の保存 |
+| [diffusion](src/hf_learning/diffusion.py) | Stable Diffusion・SDXL の読み込み、UNet の LoRA 設定、速度計測 |
+
+デバイス情報だけを確認する場合は、ルートでも各章でも次のコマンドを実行できます。
+
+```sh
+uv run --locked python -m hf_learning.device
+```
+
+新しい章でも `from hf_learning.device import get_device` のように利用できます。共通モジュールには、呼び出し側から `get_device(cuda_id=CUDA_ID)` のように章の設定を渡します。
+
 ## モデルをダウンロードせずに検証する
 
 ```sh
@@ -66,7 +89,7 @@ uv run --locked python tests/smoke.py
 uv run --locked python -m unittest discover -s tests -v
 ```
 
-最初のコマンドは 00〜13 の全スクリプトを章ごとに独立したプロセスで読み込み、学習設定、FAISS の保存と検索、FLUX の起動引数などを確認します。次のコマンドは小型の ViT、SegFormer、DETR を使い、学習再開と最良モデル復元の両方で全層の重みが一致するか検証します。
+最初のコマンドは 00〜13 の全スクリプトを章ごとに独立したプロセスで読み込み、学習設定、FAISS の保存と検索、FLUX の起動引数などを確認します。次のコマンドはデバイス判定、トークン化、保存先などの共通処理を検証します。小型の ViT、SegFormer、DETR を使い、学習再開と最良モデル復元の両方で全層の重みが一致するかも確認します。
 
 ## 14 の追加依存
 
@@ -76,4 +99,10 @@ uv run --locked python -m unittest discover -s tests -v
 uv run --locked --extra mlops uvicorn --app-dir 14_mlops/src inference_api:app
 ```
 
-14 の Docker ビルドは独自の `requirements.txt` を参照します。
+14 のスクリプトの読み込みだけを確認する場合は次のコマンドを使います。
+
+```sh
+uv run --locked --extra mlops python tests/smoke.py 14_mlops
+```
+
+14 の Docker ビルドでもルートの `pyproject.toml`、`uv.lock` と共通パッケージを使います。

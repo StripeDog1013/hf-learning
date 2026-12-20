@@ -10,19 +10,11 @@ from config import (
     create_dirs,
 )
 
-from device import (
-    get_torch_device,
-    print_device_info,
-    set_seed,
-)
 from faiss_index import build_faiss_index
 from retrieval import encode_texts, load_embedding_model
-from utils import (
-    load_documents,
-    print_header,
-    save_json,
-    split_text,
-)
+from hf_learning.device import get_torch_device, print_device_info, set_seed
+from hf_learning.utils import print_header, save_json
+from utils import load_documents, split_text
 
 
 def build_chunks(
@@ -66,7 +58,7 @@ def main():
     print_header("Build FAISS Index")
 
     create_dirs()
-    set_seed(SEED)
+    set_seed(SEED, deterministic_cudnn=True)
 
     device = get_torch_device(
         cuda_id=CUDA_ID

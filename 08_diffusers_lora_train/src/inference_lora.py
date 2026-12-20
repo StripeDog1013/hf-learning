@@ -1,26 +1,15 @@
 from config import (
     CUDA_ID,
-    INFERENCE_PROMPT,
-    NEGATIVE_PROMPT,
-    NUM_INFERENCE_STEPS,
-    GUIDANCE_SCALE,
+    GENERATION_KWARGS,
     INFERENCE_SEED,
     SAMPLE_OUTPUT_DIR,
     LORA_OUTPUT_DIR,
 )
 
-from device import (
-    get_device,
-    print_device_info,
-)
-
+from hf_learning.device import create_generator, get_device, print_device_info
+from hf_learning.diffusion import print_generation_settings
+from hf_learning.images import save_image
 from load_pipeline import load_lora_pipeline
-
-from utils import (
-    create_generator,
-    save_image,
-    print_inference_settings,
-)
 
 OUTPUT_FILE = "lora_inference.png"
 
@@ -30,39 +19,17 @@ def generate_with_lora():
 
     print_device_info(cuda_id=CUDA_ID)
 
-    print_inference_settings(
-        prompt=INFERENCE_PROMPT,
-        negative_prompt=NEGATIVE_PROMPT,
-        num_inference_steps=NUM_INFERENCE_STEPS,
-        guidance_scale=GUIDANCE_SCALE,
-        seed=INFERENCE_SEED,
-    )
+    print_generation_settings(seed=INFERENCE_SEED, **GENERATION_KWARGS)
 
     pipe = load_lora_pipeline(
-    lora_path=LORA_OUTPUT_DIR,
-    lora_scale=1.5,
+        lora_path=LORA_OUTPUT_DIR,
+        lora_scale=1.5,
     )
 
-    generator = create_generator(
-        device=device,
-        seed=INFERENCE_SEED,
-    )
+    generator = create_generator(device, INFERENCE_SEED)
+    image = pipe(generator=generator, **GENERATION_KWARGS).images[0]
 
-    result = pipe(
-        prompt=INFERENCE_PROMPT,
-        negative_prompt=NEGATIVE_PROMPT,
-        num_inference_steps=NUM_INFERENCE_STEPS,
-        guidance_scale=GUIDANCE_SCALE,
-        generator=generator,
-    )
-
-    image = result.images[0]
-
-    output_path = save_image(
-        image=image,
-        output_dir=SAMPLE_OUTPUT_DIR,
-        filename=OUTPUT_FILE,
-    )
+    output_path = save_image(image, SAMPLE_OUTPUT_DIR / OUTPUT_FILE)
 
     print("\nLoRA inference completed.")
     print(f"Output: {output_path}")

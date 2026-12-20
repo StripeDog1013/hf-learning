@@ -20,16 +20,8 @@ from transformers import (
     AutoTokenizer,
 )
 
-from device import (
-    get_torch_device,
-    print_device_info,
-)
-from utils import (
-    print_header,
-    save_json,
-    set_seed,
-    get_timestamp,
-)
+from hf_learning.device import get_torch_device, print_device_info, set_seed
+from hf_learning.utils import get_timestamp, print_header, save_json
 
 
 DATASET_NAME = "glue"
@@ -199,6 +191,7 @@ def main():
             "metrics": metrics,
         },
         log_path,
+        indent=4,
     )
 
     print_header("Saved")

@@ -146,11 +146,7 @@ datasets
 ├─ README.md
 └─ src/
     ├─ config.py
-    ├─ device.py
-    ├─ dataset.py
-    ├─ tokenizer_utils.py
     ├─ load_model.py
-    ├─ utils.py
     ├─ lora_config.py
     ├─ train_lora.py
     ├─ resume_train_lora.py
@@ -159,6 +155,8 @@ datasets
     ├─ merge_lora.py
     └─ inference_merged.py
 ```
+
+デバイス判定などは [各章の共通コード](../README.md#共通コード) を使います。
 
 ---
 

@@ -3,6 +3,7 @@ from pathlib import Path
 from PIL import ImageDraw
 
 from config import LOG_DIR
+from hf_learning.vision import select_split
 from dataset import load_datasets
 from load_model import ID2LABEL
 
@@ -14,20 +15,6 @@ TARGET_SPLIT = "validation"
 MAX_SAMPLES = None
 
 OUTPUT_DIR = Path(LOG_DIR) / "ground_truth"
-
-
-def get_dataset():
-    train_dataset, valid_dataset = load_datasets()
-
-    if TARGET_SPLIT == "train":
-        return train_dataset
-
-    if TARGET_SPLIT == "validation":
-        return valid_dataset
-
-    raise ValueError(
-        "TARGET_SPLIT must be 'train' or 'validation'"
-    )
 
 
 def draw_box(
@@ -96,7 +83,7 @@ def visualize_sample(
 
 
 def main():
-    dataset = get_dataset()
+    dataset = select_split(load_datasets(), TARGET_SPLIT)
 
     total = len(dataset)
 

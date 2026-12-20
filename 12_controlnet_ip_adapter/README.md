@@ -130,8 +130,6 @@ SDXL
 ├── checkpoints/
 └── src/
     ├── config.py
-    ├── device.py
-    ├── utils.py
     ├── image_utils.py
     ├── sdxl_txt2img.py
     ├── controlnet_pipeline.py
@@ -160,9 +158,9 @@ SDXL
 
 ---
 
-## device.py
+## [hf_learning.device](../src/hf_learning/device.py)
 
-09章以降共通。
+デバイスを選択し、乱数のシードを設定します。
 
 * CUDA
 * Apple MPS
@@ -172,12 +170,10 @@ SDXL
 
 ---
 
-## utils.py
+## [hf_learning.utils](../src/hf_learning/utils.py)
 
 共通処理。
 
-* Seed固定
-* Prompt保存
 * JSON保存
 * Generation Log保存
 
@@ -185,12 +181,7 @@ SDXL
 
 ## image_utils.py
 
-画像処理。
-
-* PIL読込
-* Resize
-* Canny生成
-* 保存
+OpenCV と Pillow の変換、Canny によるエッジ抽出を行います。画像の読み書き、リサイズ、プロンプトの保存は [hf_learning.images](../src/hf_learning/images.py) を使います。
 
 ---
 

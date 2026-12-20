@@ -4,7 +4,7 @@ from config import (
     API_HOST,
     API_PORT,
 )
-from utils import print_header
+from hf_learning.utils import print_header
 
 
 API_URL = (

@@ -1,5 +1,6 @@
-import torch
 from transformers import pipeline
+
+from hf_learning.device import get_torch_device
 
 MODEL_NAME = "Qwen/Qwen2.5-0.5B-Instruct"
 
@@ -7,15 +8,8 @@ MODEL_NAME = "Qwen/Qwen2.5-0.5B-Instruct"
 def main() -> None:
     print("=== LLM Inference Check ===")
 
-    if torch.cuda.is_available():
-        device = 0
-        print("Using device: CUDA")
-    elif torch.backends.mps.is_available():
-        device = "mps"
-        print("Using device: MPS")
-    else:
-        device = -1
-        print("Using device: CPU")
+    device = get_torch_device()
+    print(f"Using device: {device.type.upper()}")
 
     pipe = pipeline(
         "text-generation",

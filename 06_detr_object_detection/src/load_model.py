@@ -5,7 +5,7 @@ from config import (
     NUM_LABELS,
 )
 
-from device import get_device
+from hf_learning.vision import load_vision_model
 
 
 ID2LABEL = {
@@ -23,37 +23,17 @@ LABEL2ID = {
 
 
 def load_model(cuda_id: int = 0):
-    device = get_device(cuda_id)
-
-    print(f"Loading model: {MODEL_NAME}")
-
-    model = DetrForObjectDetection.from_pretrained(
+    return load_vision_model(
+        DetrForObjectDetection,
         MODEL_NAME,
+        cuda_id,
+        training=True,
         num_labels=NUM_LABELS,
         id2label=ID2LABEL,
         label2id=LABEL2ID,
         ignore_mismatched_sizes=True,
     )
 
-    model.to(device)
-    model.train()
 
-    return model
-
-
-def load_model_for_inference(
-    model_path: str,
-    cuda_id: int = 0,
-):
-    device = get_device(cuda_id)
-
-    print(f"Loading fine-tuned model: {model_path}")
-
-    model = DetrForObjectDetection.from_pretrained(
-        model_path,
-    )
-
-    model.to(device)
-    model.eval()
-
-    return model
+def load_model_for_inference(model_path: str, cuda_id: int = 0):
+    return load_vision_model(DetrForObjectDetection, model_path, cuda_id)

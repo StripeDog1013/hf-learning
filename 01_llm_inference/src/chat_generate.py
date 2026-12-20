@@ -1,7 +1,7 @@
 import torch
 
 from config import CUDA_ID
-from device import get_device, print_device_info
+from hf_learning.device import get_device, print_device_info
 from generation import chat_inputs, generation_kwargs
 from load_model import load_llm
 

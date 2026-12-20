@@ -1,39 +1,19 @@
-from config import (
-    MODEL_NAME,
-    CUDA_ID,
-    LORA_OUTPUT_DIR,
-    LORA_WEIGHT_NAME,
-)
+from config import CUDA_ID, LORA_OUTPUT_DIR, LORA_WEIGHT_NAME, MODEL_NAME
 
+import torch
 from diffusers import StableDiffusionPipeline
 
-from device import (
-    get_device,
-    get_torch_dtype,
-)
+from hf_learning.device import get_device
+from hf_learning.diffusion import load_sd_pipeline
+
+# 半精度で学習すると loss が NaN になるため、推論も学習も単精度に揃える。
+DTYPE = torch.float32
 
 
 def load_base_pipeline():
-    device = get_device(cuda_id=CUDA_ID)
-    torch_dtype = get_torch_dtype(device)
-
-    print(f"Loading base pipeline: {MODEL_NAME}")
-    print(f"Device: {device}")
-    print(f"dtype : {torch_dtype}")
-
-    pipe = StableDiffusionPipeline.from_pretrained(
-        MODEL_NAME,
-        torch_dtype=torch_dtype,
-        safety_checker=None,
-        requires_safety_checker=False,
+    return load_sd_pipeline(
+        StableDiffusionPipeline, MODEL_NAME, get_device(CUDA_ID), DTYPE
     )
-
-    pipe = pipe.to(device)
-
-    if device.startswith("cuda"):
-        pipe.enable_attention_slicing()
-
-    return pipe
 
 
 def load_lora_pipeline(
@@ -63,20 +43,9 @@ def freeze_parameters(module):
 
 def prepare_train_components():
     device = get_device(cuda_id=CUDA_ID)
-    torch_dtype = get_torch_dtype(device)
-
-    print(f"Loading training components: {MODEL_NAME}")
-    print(f"Device: {device}")
-    print(f"dtype : {torch_dtype}")
-
-    pipe = StableDiffusionPipeline.from_pretrained(
-        MODEL_NAME,
-        torch_dtype=torch_dtype,
-        safety_checker=None,
-        requires_safety_checker=False,
+    pipe = load_sd_pipeline(
+        StableDiffusionPipeline, MODEL_NAME, device, DTYPE, attention_slicing=False
     )
-
-    pipe = pipe.to(device)
 
     freeze_parameters(pipe.vae)
     freeze_parameters(pipe.text_encoder)
@@ -91,7 +60,7 @@ def prepare_train_components():
         "unet": pipe.unet,
         "noise_scheduler": pipe.scheduler,
         "device": device,
-        "torch_dtype": torch_dtype,
+        "torch_dtype": DTYPE,
     }
 
 

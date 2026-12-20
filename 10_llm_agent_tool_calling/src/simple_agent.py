@@ -5,6 +5,7 @@ from config import (
     CUDA_ID,
     OBSERVATION_END,
     OBSERVATION_START,
+    OUTPUT_DIR,
     SEED,
     TOOL_CALL_END,
     TOOL_CALL_START,
@@ -12,21 +13,18 @@ from config import (
 
 import torch
 
-from device import (
-    clear_cuda_cache,
-    get_torch_device,
-    print_device_info,
-    set_seed,
-)
 from llm import generate_text, load_llm
 from tools import (
     get_tool_descriptions,
     run_tool,
 )
-from utils import (
-    print_header,
-    save_chat_log,
+from hf_learning.device import (
+    clear_cuda_cache,
+    get_torch_device,
+    print_device_info,
+    set_seed,
 )
+from hf_learning.utils import print_header, save_log
 
 
 def build_prompt(
@@ -232,7 +230,7 @@ def main():
         "Simple Agent"
     )
 
-    set_seed(SEED)
+    set_seed(SEED, deterministic_cudnn=True)
 
     device = (
         get_torch_device(
@@ -289,8 +287,9 @@ def main():
 
         clear_cuda_cache()
 
-    save_chat_log(
+    save_log(
         messages,
+        OUTPUT_DIR,
         prefix="simple_agent",
     )
 

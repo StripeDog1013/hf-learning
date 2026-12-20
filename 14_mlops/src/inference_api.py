@@ -16,11 +16,9 @@ if USE_CUDA_VISIBLE_DEVICES:
 
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
-from device import get_torch_device, print_device_info
-from utils import print_header
+from hf_learning.device import clear_cuda_cache, get_torch_device, print_device_info
+from hf_learning.llm import generate_completion, load_causal_lm
+from hf_learning.utils import print_header
 
 
 model_state = {}
@@ -64,21 +62,7 @@ def load_model():
         cuda_id=CUDA_ID
     )
 
-    tokenizer = AutoTokenizer.from_pretrained(
-        LLM_MODEL_NAME,
-    )
-
-    model = AutoModelForCausalLM.from_pretrained(
-        LLM_MODEL_NAME,
-        torch_dtype=(
-            torch.float16
-            if device.type == "cuda"
-            else torch.float32
-        ),
-    )
-
-    model.to(device)
-    model.eval()
+    tokenizer, model = load_causal_lm(LLM_MODEL_NAME, device)
 
     print("Model loaded.")
 
@@ -97,8 +81,7 @@ async def lifespan(app: FastAPI):
 
     model_state.clear()
 
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
+    clear_cuda_cache()
 
 
 app = FastAPI(
@@ -131,19 +114,8 @@ def generate_text(
         add_generation_prompt=True,
     )
 
-    inputs = tokenizer(
-        text,
-        return_tensors="pt",
-    )
-
-    inputs = {
-        key: value.to(device)
-        for key, value in inputs.items()
-    }
-
     generate_kwargs = {
         "max_new_tokens": max_new_tokens,
-        "pad_token_id": tokenizer.eos_token_id,
     }
 
     if temperature > 0:
@@ -153,23 +125,7 @@ def generate_text(
     else:
         generate_kwargs["do_sample"] = False
 
-    with torch.no_grad():
-        outputs = model.generate(
-            **inputs,
-            **generate_kwargs,
-        )
-
-    generated = outputs[
-        0,
-        inputs["input_ids"].shape[1]:,
-    ]
-
-    response = tokenizer.decode(
-        generated,
-        skip_special_tokens=True,
-    )
-
-    return response.strip()
+    return generate_completion(text, tokenizer, model, device, **generate_kwargs).strip()
 
 
 @app.get("/")

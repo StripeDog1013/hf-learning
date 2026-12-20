@@ -53,7 +53,6 @@ Tokenizer Decode
 ├─ logs/
 └─ src/
     ├─ config.py
-    ├─ device.py
     ├─ load_model.py
     ├─ generation.py
     ├─ simple_generate.py
@@ -61,6 +60,8 @@ Tokenizer Decode
     ├─ stream_generate.py
     └─ benchmark.py
 ```
+
+デバイス判定などは [各章の共通コード](../README.md#共通コード) を使います。
 
 ---
 

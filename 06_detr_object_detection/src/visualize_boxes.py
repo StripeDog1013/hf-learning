@@ -9,7 +9,8 @@ from config import (
 import torch
 from PIL import ImageDraw
 
-from device import get_device, print_device_info
+from hf_learning.device import get_device, print_device_info
+from hf_learning.vision import select_split
 from dataset import load_datasets
 from image_processor import load_image_processor
 from load_model import (
@@ -29,20 +30,6 @@ SCORE_THRESHOLD = 0.50
 MAX_SAMPLES = None # 20
 
 OUTPUT_ROOT = Path(LOG_DIR) / "predicted_boxes"
-
-
-def get_dataset():
-    train_dataset, valid_dataset = load_datasets()
-
-    if TARGET_SPLIT == "train":
-        return train_dataset
-
-    if TARGET_SPLIT == "validation":
-        return valid_dataset
-
-    raise ValueError(
-        "TARGET_SPLIT must be 'train' or 'validation'"
-    )
 
 
 def predict(
@@ -176,7 +163,7 @@ def main():
 
     device = get_device(cuda_id=CUDA_ID)
 
-    dataset = get_dataset()
+    dataset = select_split(load_datasets(), TARGET_SPLIT)
 
     image_processor = load_image_processor(MODEL_PATH)
 

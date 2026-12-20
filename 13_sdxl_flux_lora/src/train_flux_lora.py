@@ -9,6 +9,7 @@ from config import (
     GRADIENT_ACCUMULATION_STEPS,
     TRAIN_HEIGHT,
     IMAGE_DIR,
+    IMAGE_EXTENSIONS,
     LEARNING_RATE,
     LORA_RANK,
     NUM_EPOCHS,
@@ -19,8 +20,8 @@ from config import (
 )
 import torch
 
-from dataset_utils import list_image_files
-from utils import print_header, save_training_log
+from hf_learning.images import list_image_files
+from hf_learning.utils import print_header, save_log
 
 # 同梱した Diffusers の学習スクリプトを利用する。
 # https://github.com/huggingface/diffusers/blob/main/examples/dreambooth/train_dreambooth_lora_flux.py
@@ -52,7 +53,7 @@ def check_files():
             f"Image directory not found: {IMAGE_DIR}"
         )
 
-    if not list_image_files():
+    if not list_image_files(IMAGE_DIR, IMAGE_EXTENSIONS):
         raise RuntimeError(
             f"No training images found in {IMAGE_DIR}"
         )
@@ -140,7 +141,7 @@ def main():
         check=False,
     )
 
-    log_path = save_training_log(
+    log_path = save_log(
         {
             "script": "train_flux_lora.py",
             "base_model": FLUX_BASE_MODEL_NAME,
@@ -159,6 +160,7 @@ def main():
             "return_code": result.returncode,
         },
         FLUX_LORA_DIR,
+        prefix="training_log",
     )
 
     print_header("Finished")

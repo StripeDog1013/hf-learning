@@ -1,17 +1,7 @@
-from transformers import AutoImageProcessor
-
 from config import MODEL_NAME
+
+from hf_learning.vision import load_image_processor
 from dataset import get_label_column_name
-
-
-def load_image_processor(model_name_or_path: str = MODEL_NAME):
-    print(f"Loading image processor: {model_name_or_path}")
-
-    image_processor = AutoImageProcessor.from_pretrained(
-        model_name_or_path,
-    )
-
-    return image_processor
 
 
 def transform_example(example, image_processor, label_column: str):
@@ -64,7 +54,7 @@ def print_processed_sample(dataset, index: int = 0):
 def main():
     from dataset import load_datasets
 
-    image_processor = load_image_processor()
+    image_processor = load_image_processor(MODEL_NAME)
 
     train_dataset, _ = load_datasets()
 

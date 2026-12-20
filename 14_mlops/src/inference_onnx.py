@@ -1,4 +1,3 @@
-import os
 import time
 
 import numpy as np
@@ -9,9 +8,7 @@ from config import (
     ONNX_MODEL_NAME,
     ONNX_MODEL_PATH,
 )
-from utils import (
-    print_header,
-)
+from hf_learning.utils import print_header
 
 
 TEXT = (

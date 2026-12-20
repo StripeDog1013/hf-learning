@@ -15,25 +15,20 @@ from config import (
 )
 
 from controlnet_pipeline import generate_image, get_input_image_path, load_pipeline
-from device import (
+from hf_learning.device import (
     clear_cuda_cache,
     get_torch_device,
     print_device_info,
+    set_seed,
 )
-from image_utils import (
-    create_canny_image,
+from hf_learning.images import (
     load_image,
     print_image_info,
     resize_keep_aspect,
     save_image,
 )
-from utils import (
-    get_timestamp,
-    print_header,
-    save_generation_log,
-    save_image_prompt,
-    set_seed,
-)
+from hf_learning.utils import get_timestamp, print_header, save_log
+from image_utils import create_canny_image
 
 
 def prepare_control_image():
@@ -116,17 +111,9 @@ def main():
         / f"controlnet_canny_{timestamp}.png"
     )
 
-    save_image(
-        generated_image,
-        output_path,
-    )
+    save_image(generated_image, output_path, prompt=PROMPT)
 
-    save_image_prompt(
-        output_path,
-        PROMPT,
-    )
-
-    log_path = save_generation_log(
+    log_path = save_log(
         {
             "script": "controlnet_canny.py",
             "base_model": BASE_MODEL_NAME,
@@ -142,7 +129,9 @@ def main():
             "guidance_scale": GUIDANCE_SCALE,
             "controlnet_conditioning_scale": 1.0,
             "seed": SEED,
-        }
+        },
+        OUTPUT_DIR,
+        prefix="generation_log",
     )
 
     print_header("Saved")

@@ -20,25 +20,12 @@ from config import (
 
 import torch
 from diffusers import FluxPipeline, StableDiffusionXLPipeline
-from diffusers.utils import is_xformers_available
 
-
-def _load_sdxl(model, device: torch.device, *, variant=None):
-    pipe = StableDiffusionXLPipeline.from_pretrained(
-        model,
-        torch_dtype=torch.float16 if device.type == "cuda" else torch.float32,
-        variant=variant,
-        use_safetensors=True,
-    )
-    pipe.to(device)
-    if device.type == "cuda" and is_xformers_available():
-        pipe.enable_xformers_memory_efficient_attention()
-    return pipe
+from hf_learning.diffusion import load_sdxl_pipeline
 
 
 def load_sdxl_base_pipeline(device: torch.device):
-    variant = "fp16" if device.type == "cuda" else None
-    return _load_sdxl(SDXL_BASE_MODEL_NAME, device, variant=variant)
+    return load_sdxl_pipeline(StableDiffusionXLPipeline, SDXL_BASE_MODEL_NAME, device)
 
 
 def load_sdxl_lora_pipeline(device: torch.device, lora_scale: float = LORA_SCALE):
@@ -49,7 +36,9 @@ def load_sdxl_lora_pipeline(device: torch.device, lora_scale: float = LORA_SCALE
 
 
 def load_merged_sdxl_pipeline(device: torch.device):
-    return _load_sdxl(MERGED_MODEL_DIR, device)
+    return load_sdxl_pipeline(
+        StableDiffusionXLPipeline, MERGED_MODEL_DIR, device, use_fp16_variant=False
+    )
 
 
 def generate_sdxl_image(

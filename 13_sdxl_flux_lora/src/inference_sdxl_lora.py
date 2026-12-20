@@ -17,19 +17,14 @@ from config import (
 
 from pipeline_utils import generate_sdxl_image, load_sdxl_lora_pipeline
 
-from device import (
+from hf_learning.device import (
     clear_cuda_cache,
     get_torch_device,
     print_device_info,
-)
-from utils import (
-    get_timestamp,
-    print_header,
-    save_generation_log,
-    save_image,
-    save_text,
     set_seed,
 )
+from hf_learning.images import save_image
+from hf_learning.utils import get_timestamp, print_header, save_log
 
 
 def main():
@@ -73,17 +68,9 @@ def main():
         / f"sdxl_lora_{timestamp}.png"
     )
 
-    save_image(
-        image,
-        output_path,
-    )
+    save_image(image, output_path, prompt=PROMPT)
 
-    save_text(
-        PROMPT,
-        output_path.with_suffix(".txt"),
-    )
-
-    log_path = save_generation_log(
+    log_path = save_log(
         {
             "script": "inference_sdxl_lora.py",
             "base_model": SDXL_BASE_MODEL_NAME,
@@ -100,6 +87,7 @@ def main():
             "output": str(output_path),
         },
         OUTPUT_DIR,
+        prefix="generation_log",
     )
 
     print_header("Saved")

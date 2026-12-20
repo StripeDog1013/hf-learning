@@ -14,9 +14,7 @@ from transformers import (
     AutoTokenizer,
 )
 
-from utils import (
-    print_header,
-)
+from hf_learning.utils import print_header
 
 def load_model():
 

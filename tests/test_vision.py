@@ -2,6 +2,7 @@
 
 import tempfile
 import unittest
+from unittest.mock import Mock
 
 import torch
 from transformers import (
@@ -15,10 +16,31 @@ from transformers import (
     ViTForImageClassification,
 )
 
-from hf_learning.vision import VisionTrainer
+from hf_learning.vision import VisionTrainer, select_split, train_and_save
 
 
 class VisionCheckpointTest(unittest.TestCase):
+    def test_select_split(self):
+        datasets = ["train data", "valid data"]
+        self.assertEqual(select_split(datasets, "train"), datasets[0])
+        self.assertEqual(select_split(datasets, "validation"), datasets[1])
+        with self.assertRaises(ValueError):
+            select_split(datasets, "test")
+
+    def test_train_modes(self):
+        for mode, resume, name in [
+            ("train", False, "final_model"),
+            ("resume", True, "final_model"),
+            ("continue", False, "continued_model"),
+        ]:
+            with self.subTest(mode=mode):
+                trainer, processor = Mock(), Mock()
+                trainer.args.output_dir = "checkpoints"
+                train_and_save(trainer, processor, mode)
+                trainer.train.assert_called_once_with(resume_from_checkpoint=resume)
+                trainer.save_model.assert_called_once_with(f"checkpoints/{name}")
+                processor.save_pretrained.assert_called_once_with(f"checkpoints/{name}")
+
     def check_round_trip(self, model):
         with tempfile.TemporaryDirectory() as directory:
             trainer = VisionTrainer(

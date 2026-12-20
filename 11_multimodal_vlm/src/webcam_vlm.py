@@ -10,23 +10,15 @@ from config import (
 import cv2
 from PIL import Image
 
-from device import (
+from qwen_vl import generate_answer, load_qwen_vl_model
+from hf_learning.device import (
     clear_cuda_cache,
     get_torch_device,
     print_device_info,
     set_seed,
 )
-from image_utils import (
-    print_image_info,
-    resize_keep_aspect,
-    save_image,
-)
-from qwen_vl import generate_answer, load_qwen_vl_model
-from utils import (
-    get_timestamp,
-    print_header,
-    save_chat_log,
-)
+from hf_learning.images import print_image_info, resize_keep_aspect, save_image
+from hf_learning.utils import get_timestamp, print_header, save_log
 
 
 def capture_frame(
@@ -89,7 +81,7 @@ def main():
     print_header("Webcam VLM")
 
     create_dirs()
-    set_seed(SEED)
+    set_seed(SEED, deterministic_cudnn=True)
 
     device = get_torch_device(
         cuda_id=CUDA_ID
@@ -177,8 +169,9 @@ def main():
 
         clear_cuda_cache()
 
-    log_path = save_chat_log(
+    log_path = save_log(
         logs,
+        OUTPUT_DIR,
         prefix="webcam_vlm",
     )
 

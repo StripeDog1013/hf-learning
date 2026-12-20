@@ -1,19 +1,10 @@
-from config import (
-    CUDA_ID,
-    BATCH_SIZE,
-    OUTPUT_DIR,
-    SEED,
-)
+import config
 
 import numpy as np
-import torch
+from transformers import Trainer
 
-from transformers import (
-    Trainer,
-    TrainingArguments,
-)
-
-from device import print_device_info
+from hf_learning import training
+from hf_learning.device import print_device_info
 
 from dataset import (
     load_datasets,
@@ -27,7 +18,7 @@ from image_processor import (
 
 from load_model import load_model_for_inference
 
-MODEL_PATH = f"{OUTPUT_DIR}/final_model"
+MODEL_PATH = f"{config.OUTPUT_DIR}/final_model"
 
 
 def compute_metrics(eval_pred):
@@ -48,19 +39,12 @@ def compute_metrics(eval_pred):
 
 
 def build_eval_args():
-    return TrainingArguments(
-        output_dir=OUTPUT_DIR,
-        per_device_eval_batch_size=BATCH_SIZE,
-        fp16=torch.cuda.is_available(),
-        dataloader_pin_memory=torch.cuda.is_available(),
-        report_to="none",
-        seed=SEED,
-    )
+    return training.build_eval_args(config)
 
 
 def main():
     print_device_info(
-        cuda_id=CUDA_ID,
+        cuda_id=config.CUDA_ID,
     )
 
     _, valid_dataset = load_datasets()
@@ -83,7 +67,7 @@ def main():
 
     model = load_model_for_inference(
         MODEL_PATH,
-        cuda_id=CUDA_ID,
+        cuda_id=config.CUDA_ID,
     )
     
     eval_args = build_eval_args()

@@ -43,8 +43,6 @@
 │
 ├── src/
 │   ├── config.py
-│   ├── device.py
-│   ├── utils.py
 │   ├── dataset_utils.py
 │   ├── pipeline_utils.py
 │   │
@@ -64,6 +62,8 @@
 │
 └── README.md
 ```
+
+デバイス判定などは [各章の共通コード](../README.md#共通コード) を使います。
 
 ---
 

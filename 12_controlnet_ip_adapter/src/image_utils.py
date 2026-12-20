@@ -1,48 +1,8 @@
-from pathlib import Path
-
 import cv2
 
 import numpy as np
 
 from PIL import Image
-
-
-def load_image(
-    image_path,
-):
-
-    image = Image.open(
-        image_path
-    )
-
-    return image.convert("RGB")
-
-
-def save_image(
-    image,
-    save_path,
-):
-
-    Path(save_path).parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    image.save(save_path)
-
-
-def resize_keep_aspect(
-    image,
-    max_size,
-):
-
-    image = image.copy()
-
-    image.thumbnail(
-        (max_size, max_size)
-    )
-
-    return image
 
 
 def pil_to_cv(
@@ -92,23 +52,4 @@ def create_canny_image(
 
     return cv_to_pil(
         edge
-    )
-
-
-def print_image_info(
-    image,
-):
-
-    print("\n=== Image Information ===")
-
-    print(
-        f"Width  : {image.width}"
-    )
-
-    print(
-        f"Height : {image.height}"
-    )
-
-    print(
-        f"Mode   : {image.mode}"
     )

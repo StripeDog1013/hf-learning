@@ -25,14 +25,21 @@ import torch
 import torch.nn.functional as F
 from diffusers import DDPMScheduler, StableDiffusionXLPipeline
 from diffusers.utils import convert_state_dict_to_diffusers
-from peft import LoraConfig, get_peft_model_state_dict
+from peft import get_peft_model_state_dict
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 from tqdm import tqdm
 
-from device import clear_cuda_cache, get_torch_device, print_device_info
-from utils import load_json, print_header, save_training_log, set_seed
+from hf_learning.device import (
+    clear_cuda_cache,
+    get_torch_device,
+    print_device_info,
+    set_seed,
+)
+from hf_learning.diffusion import build_unet_lora_config
+from hf_learning.training import print_model_info
+from hf_learning.utils import load_json, print_header, save_log
 
 
 class ImageCaptionDataset(Dataset):
@@ -106,19 +113,7 @@ def load_pipeline(device: torch.device):
 
 
 def add_lora_to_unet(unet):
-    lora_config = LoraConfig(
-        r=LORA_RANK,
-        lora_alpha=LORA_ALPHA,
-        lora_dropout=LORA_DROPOUT,
-        init_lora_weights="gaussian",
-        target_modules=[
-            "to_q",
-            "to_k",
-            "to_v",
-            "to_out.0",
-        ],
-    )
-
+    lora_config = build_unet_lora_config(LORA_RANK, LORA_ALPHA, LORA_DROPOUT)
     unet.add_adapter(lora_config)
 
     # UNet本体は凍結、LoRA層だけ学習
@@ -136,23 +131,6 @@ def get_trainable_params(model):
         p for p in model.parameters()
         if p.requires_grad
     ]
-
-
-def print_trainable_params(model):
-    trainable = 0
-    total = 0
-
-    for param in model.parameters():
-        count = param.numel()
-        total += count
-
-        if param.requires_grad:
-            trainable += count
-
-    print_header("Trainable Parameters")
-    print(f"trainable: {trainable:,}")
-    print(f"total    : {total:,}")
-    print(f"ratio    : {trainable / total * 100:.4f}%")
 
 
 def get_add_time_ids(
@@ -349,7 +327,7 @@ def main():
     pipe = load_pipeline(device=device)
 
     pipe.unet = add_lora_to_unet(pipe.unet)
-    print_trainable_params(pipe.unet)
+    print_model_info(pipe.unet)
 
     optimizer = torch.optim.AdamW(
         get_trainable_params(pipe.unet),
@@ -391,7 +369,7 @@ def main():
         output_dir=SDXL_LORA_DIR,
     )
 
-    log_path = save_training_log(
+    log_path = save_log(
         {
             "script": "train_sdxl_lora.py",
             "base_model": SDXL_BASE_MODEL_NAME,
@@ -408,6 +386,7 @@ def main():
             "losses": losses,
         },
         SDXL_LORA_DIR,
+        prefix="training_log",
     )
 
     print_header("Saved")

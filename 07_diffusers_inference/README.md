@@ -68,14 +68,14 @@ accelerate
 ├─ README.md
 └─ src/
     ├─ config.py
-    ├─ device.py
     ├─ load_pipeline.py
-    ├─ utils.py
     ├─ text_to_image.py
     ├─ image_to_image.py
     ├─ scheduler_compare.py
     └─ benchmark.py
 ```
+
+デバイス判定などは [各章の共通コード](../README.md#共通コード) を使います。
 
 ---
 

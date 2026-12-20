@@ -145,8 +145,6 @@ LLM入力
 ├── checkpoints/
 └── src/
     ├── config.py
-    ├── device.py
-    ├── utils.py
     ├── image_utils.py
     ├── llava_inference.py
     ├── qwen_vl.py
@@ -171,7 +169,7 @@ LLM入力
 
 ---
 
-## device.py
+## [hf_learning.device](../src/hf_learning/device.py)
 
 09章・10章と同じ。
 
@@ -183,7 +181,7 @@ LLM入力
 
 ---
 
-## utils.py
+## [hf_learning.utils](../src/hf_learning/utils.py)
 
 共通処理。
 
@@ -194,9 +192,9 @@ LLM入力
 
 ---
 
-## image_utils.py
+## [hf_learning.images](../src/hf_learning/images.py)
 
-画像専用ユーティリティ。
+この章の `src/image_utils.py` ではサンプル画像の情報を表示します。
 
 * 画像読込
 * RGB変換

@@ -4,13 +4,9 @@ from config import (
     TOP_K,
 )
 
-from device import (
-    get_torch_device,
-    print_device_info,
-    set_seed,
-)
 from retrieval import load_embedding_model, load_metadata, search
-from utils import print_header
+from hf_learning.device import get_torch_device, print_device_info, set_seed
+from hf_learning.utils import print_header
 
 
 def print_results(
@@ -44,7 +40,7 @@ def main():
 
     print_header("FAISS Search")
 
-    set_seed(SEED)
+    set_seed(SEED, deterministic_cudnn=True)
 
     device = get_torch_device(
         cuda_id=CUDA_ID

@@ -15,7 +15,8 @@ from config import (
 
 import torch
 from diffusers import ControlNetModel, StableDiffusionXLControlNetPipeline
-from diffusers.utils import is_xformers_available
+
+from hf_learning.diffusion import load_sdxl_pipeline
 
 
 def get_input_image_path():
@@ -35,19 +36,9 @@ def load_pipeline(model_name: str, device: torch.device):
         variant="fp16" if use_fp16 or model_name == CONTROLNET_OPENPOSE_MODEL else None,
         use_safetensors=True,
     )
-    pipe = StableDiffusionXLControlNetPipeline.from_pretrained(
-        BASE_MODEL_NAME,
-        controlnet=controlnet,
-        torch_dtype=dtype,
-        variant="fp16" if use_fp16 else None,
-        use_safetensors=True,
+    return load_sdxl_pipeline(
+        StableDiffusionXLControlNetPipeline, BASE_MODEL_NAME, device, controlnet=controlnet
     )
-    pipe.to(device)
-
-    if use_fp16 and is_xformers_available():
-        pipe.enable_xformers_memory_efficient_attention()
-
-    return pipe
 
 
 def generate_image(pipe, control_image, device: torch.device, conditioning_scale: float):

@@ -2,8 +2,8 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from config import CUDA_ID, OUTPUT_DIR
-from device import get_device
-from inference_lora import build_prompt
+from hf_learning.device import get_device
+from hf_learning.instruction import build_prompt
 
 MODEL_PATH = f"{OUTPUT_DIR}/merged_model"
 

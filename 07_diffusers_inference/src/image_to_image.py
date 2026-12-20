@@ -17,17 +17,15 @@ from config import (
 from PIL import Image
 from diffusers import StableDiffusionImg2ImgPipeline
 
-from device import (
+from hf_learning.device import (
+    create_generator,
     get_device,
     get_torch_dtype,
     print_device_info,
 )
 
-from utils import (
-    create_generator,
-    save_image,
-    print_generation_settings,
-)
+from hf_learning.diffusion import load_sd_pipeline, print_generation_settings
+from hf_learning.images import load_image as load_rgb_image, save_image
 
 INPUT_IMAGE_PATH = OUTPUT_DIR / TEXT_TO_IMAGE_FILE
 
@@ -48,7 +46,7 @@ def load_image(
             f"Input image not found: {path}"
         )
 
-    image = Image.open(path).convert("RGB")
+    image = load_rgb_image(path)
 
     image = image.resize(
         (width, height),
@@ -60,25 +58,9 @@ def load_image(
 
 def load_image_to_image_pipeline():
     device = get_device(cuda_id=CUDA_ID)
-    torch_dtype = get_torch_dtype(device)
-
-    print(f"Loading img2img pipeline: {MODEL_NAME}")
-    print(f"Device: {device}")
-    print(f"dtype : {torch_dtype}")
-
-    pipe = StableDiffusionImg2ImgPipeline.from_pretrained(
-        MODEL_NAME,
-        torch_dtype=torch_dtype,
-        safety_checker=None,
-        requires_safety_checker=False,
+    return load_sd_pipeline(
+        StableDiffusionImg2ImgPipeline, MODEL_NAME, device, get_torch_dtype(device)
     )
-
-    pipe = pipe.to(device)
-
-    if device.startswith("cuda"):
-        pipe.enable_attention_slicing()
-
-    return pipe
 
 
 def generate_image_to_image():
@@ -124,11 +106,7 @@ def generate_image_to_image():
 
     image = result.images[0]
 
-    output_path = save_image(
-        image=image,
-        output_dir=OUTPUT_DIR,
-        filename=OUTPUT_FILE,
-    )
+    output_path = save_image(image, OUTPUT_DIR / OUTPUT_FILE)
 
     print("\nImage-to-Image completed.")
     print(f"Output: {output_path}")

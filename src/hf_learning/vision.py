@@ -1,6 +1,51 @@
-"""ViT・SegFormer・DETR のチェックポイントを復元する Trainer。"""
+"""ViT・SegFormer・DETR の学習とチェックポイントの復元。"""
 
-from transformers import Trainer
+from typing import Literal
+
+from transformers import AutoImageProcessor, Trainer
+
+from .device import get_device
+
+TrainMode = Literal["train", "resume", "continue"]
+
+
+def select_split(datasets, split: str):
+    train, valid = datasets
+    if split == "train":
+        return train
+    if split == "validation":
+        return valid
+    raise ValueError("TARGET_SPLIT must be 'train' or 'validation'")
+
+
+def load_image_processor(model_name_or_path: str):
+    print(f"Loading image processor: {model_name_or_path}")
+    return AutoImageProcessor.from_pretrained(model_name_or_path)
+
+
+def load_vision_model(
+    model_class, model_path: str, cuda_id: int, *, training: bool = False, **kwargs
+):
+    device = get_device(cuda_id)
+    print(f"Loading model: {model_path}")
+    model = model_class.from_pretrained(model_path, **kwargs)
+    model.to(device)
+    if training:
+        model.train()
+    else:
+        model.eval()
+    return model
+
+
+def train_and_save(trainer: Trainer, image_processor, mode: TrainMode) -> None:
+    """resume は学習状態を復元し、continue は追加学習の結果を別名で保存する。"""
+    trainer.train(resume_from_checkpoint=mode == "resume")
+    name = "continued_model" if mode == "continue" else "final_model"
+    output_dir = f"{trainer.args.output_dir}/{name}"
+    trainer.save_model(output_dir)
+    image_processor.save_pretrained(output_dir)
+    print("\nTraining completed.")
+    print(f"Model saved to: {output_dir}")
 
 
 class VisionTrainer(Trainer):

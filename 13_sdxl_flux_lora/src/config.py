@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from hf_learning.utils import create_directories
+
 
 # ============================================================
 # Project Paths
@@ -120,9 +122,8 @@ VALID_RATIO = 0.1
 # Utility
 # ============================================================
 
-def create_dirs():
-
-    directories = [
+def create_dirs() -> None:
+    create_directories(
         DATA_DIR,
         IMAGE_DIR,
         CAPTION_DIR,
@@ -132,10 +133,4 @@ def create_dirs():
         CHECKPOINT_DIR,
         SDXL_LORA_DIR,
         FLUX_LORA_DIR,
-    ]
-
-    for directory in directories:
-        directory.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
+    )

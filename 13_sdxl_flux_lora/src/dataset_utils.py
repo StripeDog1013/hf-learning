@@ -10,28 +10,8 @@ from config import (
     IMAGE_EXTENSIONS,
     VALID_RATIO,
 )
-from utils import (
-    load_text,
-    save_json,
-)
-
-
-def list_image_files(
-    image_dir: Path = IMAGE_DIR,
-) -> list[Path]:
-
-    image_files = []
-
-    for file_path in sorted(
-        image_dir.iterdir()
-    ):
-        if not file_path.is_file():
-            continue
-
-        if file_path.suffix.lower() in IMAGE_EXTENSIONS:
-            image_files.append(file_path)
-
-    return image_files
+from hf_learning.images import list_image_files
+from hf_learning.utils import load_text, print_header, save_json
 
 
 def get_caption_path(
@@ -86,9 +66,7 @@ def build_dataset_items(
 
     items = []
 
-    image_files = list_image_files(
-        image_dir
-    )
+    image_files = list_image_files(image_dir, IMAGE_EXTENSIONS)
 
     for image_path in image_files:
 
@@ -179,7 +157,6 @@ def main():
         SEED,
         create_dirs,
     )
-    from utils import print_header
 
     print_header("Build LoRA Dataset")
 
